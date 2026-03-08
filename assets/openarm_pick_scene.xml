@@ -27,40 +27,42 @@
       <geom name="floor" size="3 3 0.01" type="plane" material="grid"/>
 
       <body name="ornate_table" pos="0.5 0 -0.02">
-        <geom name="table_top" type="cylinder" size="0.35 0.02" pos="0 0 0.40" material="champagne_wood" contype="1" conaffinity="1" friction="0.05 0.01 0.01"/>
-        <geom name="table_rim" type="cylinder" size="0.355 0.015" pos="0 0 0.385" material="white_carving"/>
-        <geom name="base_cross_1" type="box" size="0.22 0.03 0.02" pos="0 0 0.06" material="champagne_wood"/>
-        <geom name="base_cross_2" type="box" size="0.03 0.22 0.02" pos="0 0 0.06" material="champagne_wood"/>
-        <geom name="center_knob" type="cylinder" size="0.04 0.05" pos="0 0 0.05" material="white_carving"/>
+        <!-- contype=3/conaffinity=3：桌面同时与机械臂(bit0)和block(bit1)碰撞 -->
+        <geom name="table_top" type="cylinder" size="0.35 0.02" pos="0 0 0.40" material="champagne_wood" contype="3" conaffinity="3" friction="0.8 0.01 0.01" solref="0.005 1" solimp="0.95 0.99 0.001"/>
+        <geom name="table_rim" type="cylinder" size="0.355 0.015" pos="0 0 0.385" material="white_carving" contype="0" conaffinity="0"/>
+        <geom name="base_cross_1" type="box" size="0.22 0.03 0.02" pos="0 0 0.06" material="champagne_wood" contype="0" conaffinity="0"/>
+        <geom name="base_cross_2" type="box" size="0.03 0.22 0.02" pos="0 0 0.06" material="champagne_wood" contype="0" conaffinity="0"/>
+        <geom name="center_knob" type="cylinder" size="0.04 0.05" pos="0 0 0.05" material="white_carving" contype="0" conaffinity="0"/>
         <body name="leg_front">
-          <geom type="capsule" fromto="0.25 0 0.06  0.20 0 0.22" size="0.025" material="champagne_wood"/>
-          <geom type="capsule" fromto="0.20 0 0.22  0.30 0 0.38" size="0.035" material="champagne_wood"/>
-          <geom type="sphere" pos="0.30 0 0.36" size="0.04" material="white_carving"/>
-          <geom type="box" pos="0.25 0 0.04" size="0.04 0.03 0.02" material="champagne_wood"/>
+          <geom type="capsule" fromto="0.25 0 0.06  0.20 0 0.22" size="0.025" material="champagne_wood" contype="0" conaffinity="0"/>
+          <geom type="capsule" fromto="0.20 0 0.22  0.30 0 0.38" size="0.035" material="champagne_wood" contype="0" conaffinity="0"/>
+          <geom type="sphere" pos="0.30 0 0.36" size="0.04" material="white_carving" contype="0" conaffinity="0"/>
+          <geom type="box" pos="0.25 0 0.04" size="0.04 0.03 0.02" material="champagne_wood" contype="0" conaffinity="0"/>
         </body>
         <body name="leg_back">
-          <geom type="capsule" fromto="-0.25 0 0.06  -0.20 0 0.22" size="0.025" material="champagne_wood"/>
-          <geom type="capsule" fromto="-0.20 0 0.22  -0.30 0 0.38" size="0.035" material="champagne_wood"/>
-          <geom type="sphere" pos="-0.30 0 0.36" size="0.04" material="white_carving"/>
-          <geom type="box" pos="-0.25 0 0.04" size="0.04 0.03 0.02" material="champagne_wood"/>
+          <geom type="capsule" fromto="-0.25 0 0.06  -0.20 0 0.22" size="0.025" material="champagne_wood" contype="0" conaffinity="0"/>
+          <geom type="capsule" fromto="-0.20 0 0.22  -0.30 0 0.38" size="0.035" material="champagne_wood" contype="0" conaffinity="0"/>
+          <geom type="sphere" pos="-0.30 0 0.36" size="0.04" material="white_carving" contype="0" conaffinity="0"/>
+          <geom type="box" pos="-0.25 0 0.04" size="0.04 0.03 0.02" material="champagne_wood" contype="0" conaffinity="0"/>
         </body>
         <body name="leg_left">
-          <geom type="capsule" fromto="0 0.25 0.06  0 0.20 0.22" size="0.025" material="champagne_wood"/>
-          <geom type="capsule" fromto="0 0.20 0.22  0 0.30 0.38" size="0.035" material="champagne_wood"/>
-          <geom type="sphere" pos="0 0.30 0.36" size="0.04" material="white_carving"/>
-          <geom type="box" pos="0 0.25 0.04" size="0.03 0.04 0.02" material="champagne_wood"/>
+          <geom type="capsule" fromto="0 0.25 0.06  0 0.20 0.22" size="0.025" material="champagne_wood" contype="0" conaffinity="0"/>
+          <geom type="capsule" fromto="0 0.20 0.22  0 0.30 0.38" size="0.035" material="champagne_wood" contype="0" conaffinity="0"/>
+          <geom type="sphere" pos="0 0.30 0.36" size="0.04" material="white_carving" contype="0" conaffinity="0"/>
+          <geom type="box" pos="0 0.25 0.04" size="0.03 0.04 0.02" material="champagne_wood" contype="0" conaffinity="0"/>
         </body>
         <body name="leg_right">
-          <geom type="capsule" fromto="0 -0.25 0.06  0 -0.20 0.22" size="0.025" material="champagne_wood"/>
-          <geom type="capsule" fromto="0 -0.20 0.22  0 -0.30 0.38" size="0.035" material="champagne_wood"/>
-          <geom type="sphere" pos="0 -0.30 0.36" size="0.04" material="white_carving"/>
-          <geom type="box" pos="0 -0.25 0.04" size="0.03 0.04 0.02" material="champagne_wood"/>
+          <geom type="capsule" fromto="0 -0.25 0.06  0 -0.20 0.22" size="0.025" material="champagne_wood" contype="0" conaffinity="0"/>
+          <geom type="capsule" fromto="0 -0.20 0.22  0 -0.30 0.38" size="0.035" material="champagne_wood" contype="0" conaffinity="0"/>
+          <geom type="sphere" pos="0 -0.30 0.36" size="0.04" material="white_carving" contype="0" conaffinity="0"/>
+          <geom type="box" pos="0 -0.25 0.04" size="0.03 0.04 0.02" material="champagne_wood" contype="0" conaffinity="0"/>
         </body>
       </body>
 
       <body name="block" pos="0.5 0 .42">
         <freejoint name="block"/>
-        <geom name="block" type="box" size=".02 .02 .02" mass="0.1" rgba=".6 .3 .6 1"/>
+        <!-- contype=3/conaffinity=3：block同时与机械臂(bit0)和桌面(bit1)碰撞 -->
+        <geom name="block" type="box" size=".02 .02 .02" mass="0.1" rgba=".6 .3 .6 1" contype="3" conaffinity="3"/>
       </body>
       <body name="target_left" pos=".15 0 .5" quat="0 1 0 0" mocap="true">
         <geom name="target_left" type="box" size=".03 .03 .03" contype="0" conaffinity="0" rgba=".6 .3 .3 0"/>
