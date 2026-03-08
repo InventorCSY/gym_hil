@@ -382,15 +382,15 @@ class OpenArmGymEnv(MujocoGymEnv):
                     "tcp_vel": spaces.Box(-np.inf, np.inf, shape=(6,), dtype=np.float32),
                     "gripper_pose": spaces.Box(-1, 1, shape=(1,), dtype=np.float32),
                 }
+            ),
+            "agent_pos_right": spaces.Dict(
+                {
+                    "tcp_pose": spaces.Box(-np.inf, np.inf, shape=(7,), dtype=np.float32),
+                    "tcp_vel": spaces.Box(-np.inf, np.inf, shape=(6,), dtype=np.float32),
+                    "gripper_pose": spaces.Box(-1, 1, shape=(1,), dtype=np.float32),
+                }
             )
         }
-        base_obs_space["agent_pos_right"] = spaces.Dict(
-            {
-                "tcp_pose": spaces.Box(-np.inf, np.inf, shape=(7,), dtype=np.float32),
-                "tcp_vel": spaces.Box(-np.inf, np.inf, shape=(6,), dtype=np.float32),
-                "gripper_pose": spaces.Box(-1, 1, shape=(1,), dtype=np.float32),
-            }
-        )
         self.observation_space = spaces.Dict(base_obs_space)
 
     def _setup_action_space(self):
