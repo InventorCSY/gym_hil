@@ -16,6 +16,8 @@
       <texture name="grid" type="2d" builtin="checker" width="512" height="512" rgb1=".1 .2 .3" rgb2=".2 .3 .4"/>
       <!-- <texture name="grid" type="2d" builtin="checker" width="512" height="512" rgb1="0 0 0" rgb2="0 0 0"/> -->
       <material name="grid" texture="grid" texrepeat="2 2" texuniform="true" reflectance="0"/>
+      <material name="champagne_wood" rgba="1.0 0.75 0.8 1" specular="0.2" shininess="0.3"/>
+      <material name="white_carving" rgba="1.0 1.0 1.0 1" specular="0.1" shininess="0.1"/>
     </asset>
 
     <worldbody>
@@ -23,7 +25,40 @@
       <light pos="0 0 3" dir="0 0 -1" diffuse="1 1 1" specular=".3 .3 .3"/>
       <light pos="0 -.5 .4" mode="targetbodycom" target="block" diffuse=".8 .8 .8" specular=".3 .3 .3"/>
       <geom name="floor" size="3 3 0.01" type="plane" material="grid"/>
-      <body name="block" pos="0.5 0 .02">
+
+      <body name="ornate_table" pos="0.5 0 -0.02">
+        <geom name="table_top" type="cylinder" size="0.35 0.02" pos="0 0 0.40" material="champagne_wood" contype="1" conaffinity="1" friction="0.05 0.01 0.01"/>
+        <geom name="table_rim" type="cylinder" size="0.355 0.015" pos="0 0 0.385" material="white_carving"/>
+        <geom name="base_cross_1" type="box" size="0.22 0.03 0.02" pos="0 0 0.06" material="champagne_wood"/>
+        <geom name="base_cross_2" type="box" size="0.03 0.22 0.02" pos="0 0 0.06" material="champagne_wood"/>
+        <geom name="center_knob" type="cylinder" size="0.04 0.05" pos="0 0 0.05" material="white_carving"/>
+        <body name="leg_front">
+          <geom type="capsule" fromto="0.25 0 0.06  0.20 0 0.22" size="0.025" material="champagne_wood"/>
+          <geom type="capsule" fromto="0.20 0 0.22  0.30 0 0.38" size="0.035" material="champagne_wood"/>
+          <geom type="sphere" pos="0.30 0 0.36" size="0.04" material="white_carving"/>
+          <geom type="box" pos="0.25 0 0.04" size="0.04 0.03 0.02" material="champagne_wood"/>
+        </body>
+        <body name="leg_back">
+          <geom type="capsule" fromto="-0.25 0 0.06  -0.20 0 0.22" size="0.025" material="champagne_wood"/>
+          <geom type="capsule" fromto="-0.20 0 0.22  -0.30 0 0.38" size="0.035" material="champagne_wood"/>
+          <geom type="sphere" pos="-0.30 0 0.36" size="0.04" material="white_carving"/>
+          <geom type="box" pos="-0.25 0 0.04" size="0.04 0.03 0.02" material="champagne_wood"/>
+        </body>
+        <body name="leg_left">
+          <geom type="capsule" fromto="0 0.25 0.06  0 0.20 0.22" size="0.025" material="champagne_wood"/>
+          <geom type="capsule" fromto="0 0.20 0.22  0 0.30 0.38" size="0.035" material="champagne_wood"/>
+          <geom type="sphere" pos="0 0.30 0.36" size="0.04" material="white_carving"/>
+          <geom type="box" pos="0 0.25 0.04" size="0.03 0.04 0.02" material="champagne_wood"/>
+        </body>
+        <body name="leg_right">
+          <geom type="capsule" fromto="0 -0.25 0.06  0 -0.20 0.22" size="0.025" material="champagne_wood"/>
+          <geom type="capsule" fromto="0 -0.20 0.22  0 -0.30 0.38" size="0.035" material="champagne_wood"/>
+          <geom type="sphere" pos="0 -0.30 0.36" size="0.04" material="white_carving"/>
+          <geom type="box" pos="0 -0.25 0.04" size="0.03 0.04 0.02" material="champagne_wood"/>
+        </body>
+      </body>
+
+      <body name="block" pos="0.5 0 .42">
         <freejoint name="block"/>
         <geom name="block" type="box" size=".02 .02 .02" mass="0.1" rgba=".6 .3 .6 1"/>
       </body>

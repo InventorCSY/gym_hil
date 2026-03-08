@@ -68,7 +68,19 @@ class OpenArmPickCubeGymEnv(OpenArmGymEnv):
         )
 
         try:
-            self._block_z = self._model.geom("block").size[2]
+            block_half_z = self._model.geom("block").size[2]
+            table_top_geom_id = mujoco.mj_name2id(
+                self._model, mujoco.mjtObj.mjOBJ_GEOM, "table_top"
+            )
+            if table_top_geom_id != -1:
+                body_id = self._model.geom_bodyid[table_top_geom_id]
+                body_z = self._model.body_pos[body_id][2]
+                geom_local_z = self._model.geom_pos[table_top_geom_id][2]
+                # cylinder size[1] is half-height along z-axis
+                table_half_h = self._model.geom_size[table_top_geom_id][1]
+                self._block_z = body_z + geom_local_z + table_half_h + block_half_z
+            else:
+                self._block_z = block_half_z
         except KeyError:
             self._block_z = 0.02
             
