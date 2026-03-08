@@ -16,13 +16,14 @@
 
 import gymnasium as gym
 
-from gym_hil.mujoco_gym_env import FrankaGymEnv, GymRenderingSpec, MujocoGymEnv
+from gym_hil.mujoco_gym_env import FrankaGymEnv, OpenArmGymEnv, GymRenderingSpec, MujocoGymEnv
 from gym_hil.wrappers.factory import make_env, wrap_env
 from gym_hil.wrappers.viewer_wrapper import PassiveViewerWrapper
 
 __all__ = [
     "MujocoGymEnv",
     "FrankaGymEnv",
+    "OpenArmGymEnv",
     "GymRenderingSpec",
     "PassiveViewerWrapper",
     "make_env",
@@ -44,6 +45,12 @@ register(
     max_episode_steps=100,
 )
 
+register(
+    id="gym_hil/OpenArmPickCubeBase-v0",
+    entry_point="gym_hil.envs:OpenArmPickCubeGymEnv",
+    max_episode_steps=100,
+)
+
 # Register the viewer wrapper
 register(
     id="gym_hil/PandaPickCubeViewer-v0",
@@ -54,6 +61,12 @@ register(
 register(
     id="gym_hil/PandaArrangeBoxesViewer-v0",
     entry_point=lambda **kwargs: PassiveViewerWrapper(gym.make("gym_hil/PandaArrangeBoxesBase-v0", **kwargs)),
+    max_episode_steps=100,
+)
+
+register(
+    id="gym_hil/OpenArmPickCubeViewer-v0",
+    entry_point=lambda **kwargs: PassiveViewerWrapper(gym.make("gym_hil/OpenArmPickCubeBase-v0", **kwargs)),
     max_episode_steps=100,
 )
 
@@ -122,6 +135,39 @@ register(
         "env_id": "gym_hil/PandaArrangeBoxesBase-v0",
         "use_viewer": True,
         "gripper_penalty": -0.05,
+        "use_inputs_control": True,
+    },
+)
+
+register(
+    id="gym_hil/OpenArmPickCube-v0",
+    entry_point="gym_hil.wrappers.factory:make_env",
+    max_episode_steps=100,
+    kwargs={
+        "env_id": "gym_hil/OpenArmPickCubeBase-v0",
+        "use_inputs_control": False,
+    },
+)
+
+register(
+    id="gym_hil/OpenArmPickCubeGamepad-v0",
+    entry_point="gym_hil.wrappers.factory:make_env",
+    max_episode_steps=100,
+    kwargs={
+        "env_id": "gym_hil/OpenArmPickCubeBase-v0",
+        "use_viewer": True,
+        "use_inputs_control": True,
+        "use_gamepad": True,
+    },
+)
+
+register(
+    id="gym_hil/OpenArmPickCubeKeyboard-v0",
+    entry_point="gym_hil.wrappers.factory:make_env",
+    max_episode_steps=100,
+    kwargs={
+        "env_id": "gym_hil/OpenArmPickCubeBase-v0",
+        "use_viewer": True,
         "use_inputs_control": True,
     },
 )
