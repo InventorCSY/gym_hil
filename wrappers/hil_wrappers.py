@@ -173,6 +173,7 @@ class InputsControlWrapper(gym.Wrapper):
                 x_step_size=x_step_size,
                 y_step_size=y_step_size,
                 z_step_size=z_step_size,
+                num_arms=num_arms,
             )
 
         self.auto_reset = auto_reset
@@ -191,24 +192,46 @@ class InputsControlWrapper(gym.Wrapper):
         self.controller.update()
 
         # Get movement deltas from the controller
-        delta_x, delta_y, delta_z = self.controller.get_deltas()
+        deltas = self.controller.get_deltas()
 
         intervention_is_active = self.controller.should_intervene()
 
-        # Create action from gamepad input
-        gamepad_action = np.array([delta_x, delta_y, delta_z], dtype=np.float32)
+        # Handle single arm or mirrored control (returns 3 values)
+        if len(deltas) == 3:
+            delta_x, delta_y, delta_z = deltas
+            gamepad_action = np.array([delta_x, delta_y, delta_z], dtype=np.float32)
 
-        if self.use_gripper:
-            gripper_command = self.controller.gripper_command()
-            if gripper_command == "open":
-                gamepad_action = np.concatenate([gamepad_action, [2.0]])
-            elif gripper_command == "close":
-                gamepad_action = np.concatenate([gamepad_action, [0.0]])
-            else:
-                gamepad_action = np.concatenate([gamepad_action, [1.0]])
+            if self.use_gripper:
+                gripper_command = self.controller.gripper_command()
+                if gripper_command == "open":
+                    gamepad_action = np.concatenate([gamepad_action, [2.0]])
+                elif gripper_command == "close":
+                    gamepad_action = np.concatenate([gamepad_action, [0.0]])
+                else:
+                    gamepad_action = np.concatenate([gamepad_action, [1.0]])
 
-        if self.num_arms > 1:
-            gamepad_action = np.tile(gamepad_action, self.num_arms)
+            if self.num_arms > 1:
+                gamepad_action = np.tile(gamepad_action, self.num_arms)
+        
+        # Handle independent dual arm control (returns 6 values)
+        else:
+            actions_list = []
+            gripper_commands = self.controller.gripper_command()
+            
+            for i in range(self.num_arms):
+                # Extract xyz for this arm
+                arm_deltas = deltas[i*3 : (i+1)*3]
+                arm_action = list(arm_deltas)
+                
+                if self.use_gripper:
+                    cmd = gripper_commands[i]
+                    if cmd == "open": arm_action.append(2.0)
+                    elif cmd == "close": arm_action.append(0.0)
+                    else: arm_action.append(1.0)
+                
+                actions_list.append(np.array(arm_action, dtype=np.float32))
+            
+            gamepad_action = np.concatenate(actions_list)
 
         # Check episode ending buttons
         # We'll rely on controller.get_episode_end_status() which returns "success", "failure", or None

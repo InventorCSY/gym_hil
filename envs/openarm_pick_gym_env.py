@@ -9,11 +9,18 @@ from gymnasium import spaces
 
 from gym_hil.mujoco_gym_env import OpenArmGymEnv, GymRenderingSpec
 
-_LEFT_HOME_POSITION = np.zeros(7)
+# Both arms use identical joint angles so that the mirrored base orientations
+# (left: Rx(-90°), right: Rx(+90°)) produce world-space poses that are symmetric
+# about the robot's Y=0 mid-plane.
+#   J4=1.2:  elbow bent ~69 deg, avoids straight-arm singularity (range [0, 2.44])
+#   All other joints at 0: natural forward-facing configuration
+_LEFT_HOME_POSITION = np.asarray([0.0, 0.0, 0.0, 1.2, 0.0, 0.0, 0.0])
 _LEFT_CARTESIAN_BOUNDS = np.asarray([[0.1, -0.2, 0.0], [0.4, 0.2, 0.4]])
 
-_RIGHT_HOME_POSITION = np.zeros(7)
-_RIGHT_CARTESIAN_BOUNDS = np.asarray([[0.1, -0.6, 0.0], [0.4, -0.2, 0.4]])
+_RIGHT_HOME_POSITION = np.asarray([0.0, 0.0, 0.0, 1.2, 0.0, 0.0, 0.0])
+# Upper y bound set to 0.0 (not -0.2) so the home-position end-effector
+# (y ≈ -0.16) stays inside bounds, preventing opspace vs null-space conflict.
+_RIGHT_CARTESIAN_BOUNDS = np.asarray([[0.1, -0.6, 0.0], [0.4, 0.0, 0.4]])
 
 _SAMPLING_BOUNDS = np.asarray([[0.2, -0.1], [0.3, 0.1]])
 

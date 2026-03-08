@@ -295,8 +295,8 @@ class OpenArmGymEnv(MujocoGymEnv):
         render_mode: Literal["rgb_array", "human"] = "rgb_array",
         image_obs: bool = False,
         # Left arm
-        left_home_position: np.ndarray = np.zeros(7),
-        left_cartesian_bounds: np.ndarray = np.asarray([[0.1, -0.2, 0.0], [0.4, 0.2, 0.4]]),
+        left_home_position: np.ndarray = np.asarray([0.0, 0.0, 0.0, 1.2, 0.0, 0.0, 0.0]),  # noqa: B008
+        left_cartesian_bounds: np.ndarray = np.asarray([[0.1, -0.2, 0.0], [0.4, 0.2, 0.4]]),  # noqa: B008
         left_joint_names: list[str] | None = None,
         left_actuator_names: list[str] | None = None,
         left_gripper_actuator_name: str = "left_finger1_ctrl",
@@ -306,8 +306,8 @@ class OpenArmGymEnv(MujocoGymEnv):
         right_actuator_names: list[str] | None = None,
         right_gripper_actuator_name: str = "right_finger1_ctrl",
         right_pinch_site_name: str = "right_pinch",
-        right_home_position: np.ndarray = np.zeros(7),
-        right_cartesian_bounds: np.ndarray = np.asarray([[0.1, -0.6, 0.0], [0.4, -0.2, 0.4]]),
+        right_home_position: np.ndarray = np.asarray([0.0, 0.0, 0.0, 1.2, 0.0, 0.0, 0.0]),  # noqa: B008
+        right_cartesian_bounds: np.ndarray = np.asarray([[0.1, -0.6, 0.0], [0.4, 0.0, 0.4]]),  # noqa: B008
     ):
         if xml_path is None:
             # Default to a placeholder path if not provided
@@ -399,19 +399,23 @@ class OpenArmGymEnv(MujocoGymEnv):
     def reset_robot(self):
         self._data.qpos[self._left_robot_dof_ids] = self._left_home_position
         self._data.ctrl[self._left_robot_ctrl_ids] = 0.0
+        self._data.qvel[self._left_robot_dof_ids] = 0.0
 
         self._data.qpos[self._right_robot_dof_ids] = self._right_home_position
         self._data.ctrl[self._right_robot_ctrl_ids] = 0.0
+        self._data.qvel[self._right_robot_dof_ids] = 0.0
 
         mujoco.mj_forward(self._model, self._data)
 
         if self._left_pinch_site_id != -1 and self._model.nmocap > 0:
             tcp_pos = self._data.site(self._left_pinch_site_id).xpos
             self._data.mocap_pos[0] = tcp_pos
+            mujoco.mju_mat2Quat(self._data.mocap_quat[0], self._data.site(self._left_pinch_site_id).xmat)
 
         if self._right_pinch_site_id != -1 and self._model.nmocap > 1:
             tcp_pos = self._data.site(self._right_pinch_site_id).xpos
             self._data.mocap_pos[1] = tcp_pos
+            mujoco.mju_mat2Quat(self._data.mocap_quat[1], self._data.site(self._right_pinch_site_id).xmat)
 
     def apply_action(self, action):
         """Apply the action to the robot using OSC."""
