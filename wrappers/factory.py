@@ -35,6 +35,7 @@ def wrap_env(
     gripper_penalty: float = -0.02,
     reset_delay_seconds: float = 1.0,
     controller_config_path: str = None,
+    num_arms: int = 1,
 ) -> gym.Env:
     """Apply wrappers to an environment based on configuration.
 
@@ -60,7 +61,7 @@ def wrap_env(
 
     if not ee_step_size:
         ee_step_size = DEFAULT_EE_STEP_SIZE
-    env = EEActionWrapper(env, ee_action_step_size=ee_step_size, use_gripper=True)
+    env = EEActionWrapper(env, ee_action_step_size=ee_step_size, use_gripper=True, num_arms=num_arms)
 
     if use_inputs_control:
         # Apply control wrappers last
@@ -73,6 +74,7 @@ def wrap_env(
             auto_reset=auto_reset,
             use_gamepad=use_gamepad,
             controller_config_path=controller_config_path,
+            num_arms=num_arms,
         )
 
     # Apply wrappers in the correct order
@@ -97,6 +99,7 @@ def make_env(
     gripper_penalty: float = -0.02,
     reset_delay_seconds: float = 1.0,
     controller_config_path: str | None = None,
+    num_arms: int = 1,
     **kwargs,
 ) -> gym.Env:
     """Create and wrap an environment in a single function.
@@ -140,4 +143,5 @@ def make_env(
         gripper_penalty=gripper_penalty,
         reset_delay_seconds=reset_delay_seconds,
         controller_config_path=controller_config_path,
+        num_arms=num_arms,
     )

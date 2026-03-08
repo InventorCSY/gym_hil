@@ -416,9 +416,10 @@ class OpenArmGymEnv(MujocoGymEnv):
     def apply_action(self, action):
         """Apply the action to the robot using OSC."""
         action_left = action[:7]
-        action_right = action[7:]
+        action_right = action[7:] if len(action) >= 14 else None
         self._update_targets(action_left, is_right=False)
-        self._update_targets(action_right, is_right=True)
+        if action_right is not None:
+            self._update_targets(action_right, is_right=True)
 
         # Apply operational space control
         for _ in range(self._n_substeps):
@@ -454,6 +455,9 @@ class OpenArmGymEnv(MujocoGymEnv):
         dof_ids = self._right_robot_dof_ids if is_right else self._left_robot_dof_ids
         mocap_id = 1 if is_right else 0
         home_pos = self._right_home_position if is_right else self._left_home_position
+
+        if self._model.nmocap <= mocap_id:
+            return np.zeros(len(dof_ids))
 
         return opspace(
             model=self._model,

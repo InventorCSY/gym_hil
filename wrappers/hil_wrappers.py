@@ -51,10 +51,11 @@ class GripperPenaltyWrapper(gym.Wrapper):
 
 
 class EEActionWrapper(gym.ActionWrapper):
-    def __init__(self, env, ee_action_step_size, use_gripper=False):
+    def __init__(self, env, ee_action_step_size, use_gripper=False, num_arms=1):
         super().__init__(env)
         self.ee_action_step_size = ee_action_step_size
         self.use_gripper = use_gripper
+        self.num_arms = num_arms
 
         self._ee_step_size = np.array(
             [
@@ -63,16 +64,18 @@ class EEActionWrapper(gym.ActionWrapper):
                 ee_action_step_size["z"],
             ]
         )
-        num_actions = 3
+        # Per arm: 3 (xyz) + 1 (gripper if enabled)
+        num_actions_per_arm = 3 + (1 if self.use_gripper else 0)
+        num_actions = num_actions_per_arm * self.num_arms
 
-        # Initialize action space bounds for the non-gripper case
-        action_space_bounds_min = -np.ones(num_actions)
-        action_space_bounds_max = np.ones(num_actions)
-
-        if self.use_gripper:
-            action_space_bounds_min = np.concatenate([action_space_bounds_min, [0.0]])
-            action_space_bounds_max = np.concatenate([action_space_bounds_max, [2.0]])
-            num_actions += 1
+        action_space_bounds_min = np.tile(
+            np.concatenate([-np.ones(3), [0.0] if self.use_gripper else []]),
+            self.num_arms,
+        )
+        action_space_bounds_max = np.tile(
+            np.concatenate([np.ones(3), [2.0] if self.use_gripper else []]),
+            self.num_arms,
+        )
 
         ee_action_space = gym.spaces.Box(
             low=action_space_bounds_min,
@@ -82,25 +85,28 @@ class EEActionWrapper(gym.ActionWrapper):
         )
         self.action_space = ee_action_space
 
+    def _expand_single_arm_action(self, action_chunk):
+        """
+        Convert a single arm's compact action to the 7D format expected by mujoco:
+        [x, y, z, rx, ry, rz, gripper_open]
+        """
+        action_xyz = action_chunk[:3] * self._ee_step_size
+        actions_orn = np.zeros(3)
+        gripper_open_command = [action_chunk[-1] - 1.0] if self.use_gripper else [0.0]
+        return np.concatenate([action_xyz, actions_orn, gripper_open_command])
+
     def action(self, action):
         """
-        Mujoco env is expecting a 7D action space
-        [x, y, z, rx, ry, rz, gripper_open]
-        For the moment we only control the x, y, z, gripper
+        Mujoco env is expecting a 7D action per arm: [x, y, z, rx, ry, rz, gripper_open].
+        For single arm: input is 3D or 4D, output is 7D.
+        For dual arm:   input is 6D or 8D, output is 14D (left then right).
         """
-
-        # action between -1 and 1, scale to step_size
-        action_xyz = action[:3] * self._ee_step_size
-        # TODO: Extend to enable orientation control
-        actions_orn = np.zeros(3)
-
-        gripper_open_command = [0.0]
-        if self.use_gripper:
-            # NOTE: Normalize gripper action from [0, 2] -> [-1, 1]
-            gripper_open_command = [action[-1] - 1.0]
-
-        action = np.concatenate([action_xyz, actions_orn, gripper_open_command])
-        return action
+        num_per_arm = 3 + (1 if self.use_gripper else 0)
+        expanded = [
+            self._expand_single_arm_action(action[i * num_per_arm : (i + 1) * num_per_arm])
+            for i in range(self.num_arms)
+        ]
+        return np.concatenate(expanded)
 
 
 class InputsControlWrapper(gym.Wrapper):
@@ -122,6 +128,7 @@ class InputsControlWrapper(gym.Wrapper):
         input_threshold=0.001,
         use_gamepad=True,
         controller_config_path=None,
+        num_arms=1,
     ):
         """
         Initialize the inputs controller wrapper.
@@ -136,8 +143,10 @@ class InputsControlWrapper(gym.Wrapper):
             input_threshold: Minimum movement delta to consider as active input
             use_gamepad: Whether to use gamepad or keyboard control
             controller_config_path: Path to the controller configuration JSON file
+            num_arms: Number of robot arms (gamepad action is mirrored to all arms)
         """
         super().__init__(env)
+        self.num_arms = num_arms
         from gym_hil.wrappers.intervention_utils import (
             GamepadController,
             GamepadControllerHID,
@@ -197,6 +206,9 @@ class InputsControlWrapper(gym.Wrapper):
                 gamepad_action = np.concatenate([gamepad_action, [0.0]])
             else:
                 gamepad_action = np.concatenate([gamepad_action, [1.0]])
+
+        if self.num_arms > 1:
+            gamepad_action = np.tile(gamepad_action, self.num_arms)
 
         # Check episode ending buttons
         # We'll rely on controller.get_episode_end_status() which returns "success", "failure", or None

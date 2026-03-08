@@ -146,6 +146,7 @@ register(
     kwargs={
         "env_id": "gym_hil/OpenArmPickCubeBase-v0",
         "use_inputs_control": False,
+        "num_arms": 2,
     },
 )
 
@@ -158,6 +159,7 @@ register(
         "use_viewer": True,
         "use_inputs_control": True,
         "use_gamepad": True,
+        "num_arms": 2,
     },
 )
 
@@ -169,5 +171,6 @@ register(
         "env_id": "gym_hil/OpenArmPickCubeBase-v0",
         "use_viewer": True,
         "use_inputs_control": True,
+        "num_arms": 2,
     },
 )

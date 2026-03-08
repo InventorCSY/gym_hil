@@ -9,8 +9,12 @@ from gymnasium import spaces
 
 from gym_hil.mujoco_gym_env import OpenArmGymEnv, GymRenderingSpec
 
-_OPENARM_HOME = np.zeros(7)
-_CARTESIAN_BOUNDS = np.asarray([[0.1, -0.2, 0.0], [0.4, 0.2, 0.4]])
+_LEFT_HOME_POSITION = np.zeros(7)
+_LEFT_CARTESIAN_BOUNDS = np.asarray([[0.1, -0.2, 0.0], [0.4, 0.2, 0.4]])
+
+_RIGHT_HOME_POSITION = np.zeros(7)
+_RIGHT_CARTESIAN_BOUNDS = np.asarray([[0.1, -0.6, 0.0], [0.4, -0.2, 0.4]])
+
 _SAMPLING_BOUNDS = np.asarray([[0.2, -0.1], [0.3, 0.1]])
 
 
@@ -42,12 +46,18 @@ class OpenArmPickCubeGymEnv(OpenArmGymEnv):
             render_spec=render_spec,
             render_mode=render_mode,
             image_obs=image_obs,
-            home_position=_OPENARM_HOME,
-            cartesian_bounds=_CARTESIAN_BOUNDS,
-            joint_names=[f"openarm_left_joint{i}" for i in range(1, 8)],
-            actuator_names=[f"left_joint{i}_ctrl" for i in range(1, 8)],
-            gripper_actuator_name="left_finger1_ctrl",
-            pinch_site_name="left_pinch"
+            left_home_position=_LEFT_HOME_POSITION,
+            left_cartesian_bounds=_LEFT_CARTESIAN_BOUNDS,
+            left_joint_names=[f"openarm_left_joint{i}" for i in range(1, 8)],
+            left_actuator_names=[f"left_joint{i}_ctrl" for i in range(1, 8)],
+            left_gripper_actuator_name="left_finger1_ctrl",
+            left_pinch_site_name="left_pinch",
+            right_home_position=_RIGHT_HOME_POSITION,
+            right_cartesian_bounds=_RIGHT_CARTESIAN_BOUNDS,
+            right_joint_names=[f"openarm_right_joint{i}" for i in range(1, 8)],
+            right_actuator_names=[f"right_joint{i}_ctrl" for i in range(1, 8)],
+            right_gripper_actuator_name="right_finger1_ctrl",
+            right_pinch_site_name="right_pinch",
         )
 
         try:
