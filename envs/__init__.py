@@ -16,6 +16,12 @@
 
 from gym_hil.envs.panda_arrange_boxes_gym_env import PandaArrangeBoxesGymEnv
 from gym_hil.envs.panda_pick_gym_env import PandaPickCubeGymEnv
-from gym_hil.envs.openarm_pick_gym_env import OpenArmPickCubeGymEnv
+from gym_hil.envs.bimanual_openarm_gym_env import BimanualOpenArmGymEnv
+from gym_hil.envs.bimanual_insertion_gym_env import BimanualInsertionGymEnv
 
-__all__ = ["PandaPickCubeGymEnv", "PandaArrangeBoxesGymEnv", "OpenArmPickCubeGymEnv"]
+__all__ = [
+    "PandaPickCubeGymEnv", 
+    "PandaArrangeBoxesGymEnv", 
+    "BimanualOpenArmGymEnv", 
+    "BimanualInsertionGymEnv"
+]

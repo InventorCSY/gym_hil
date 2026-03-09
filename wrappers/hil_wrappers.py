@@ -316,6 +316,215 @@ class InputsControlWrapper(gym.Wrapper):
         # Call the parent close method
         return self.env.close()
 
+class BimanualEEActionWrapper(gym.ActionWrapper):
+    """Simplify the 14-D bimanual action to 6-D or 8-D (xyz per arm ± grippers).
+
+    Input (use_gripper=False):
+        [left_dx, left_dy, left_dz, right_dx, right_dy, right_dz]  (6-D)
+
+    Input (use_gripper=True):
+        [left_dx, left_dy, left_dz, left_grip,
+         right_dx, right_dy, right_dz, right_grip]  (8-D)
+
+    Output → 14-D action expected by BimanualViperXGymEnv.
+    """
+
+    def __init__(self, env, ee_action_step_size, use_gripper=False):
+        super().__init__(env)
+        self.use_gripper = use_gripper
+        self._ee_step_size = np.array([
+            ee_action_step_size["x"],
+            ee_action_step_size["y"],
+            ee_action_step_size["z"],
+        ])
+
+        if use_gripper:
+            low = np.array([-1, -1, -1, 0, -1, -1, -1, 0], dtype=np.float32)
+            high = np.array([1, 1, 1, 2, 1, 1, 1, 2], dtype=np.float32)
+        else:
+            low = -np.ones(6, dtype=np.float32)
+            high = np.ones(6, dtype=np.float32)
+
+        self.action_space = gym.spaces.Box(low=low, high=high, dtype=np.float32)
+
+    def action(self, action):
+        if self.use_gripper:
+            left_xyz = action[0:3] * self._ee_step_size
+            left_grip = action[3] - 1.0  # [0,2] → [-1,1]
+            right_xyz = action[4:7] * self._ee_step_size
+            right_grip = action[7] - 1.0
+        else:
+            left_xyz = action[0:3] * self._ee_step_size
+            left_grip = 0.0
+            right_xyz = action[3:6] * self._ee_step_size
+            right_grip = 0.0
+
+        return np.concatenate([
+            left_xyz, np.zeros(3), [left_grip],
+            right_xyz, np.zeros(3), [right_grip],
+        ]).astype(np.float32)
+
+class BimanualInputsControlWrapper(gym.Wrapper):
+    """HIL wrapper for bimanual environments.
+
+    A single gamepad controls one arm at a time.  Press the designated
+    toggle button (LB by default) to switch the *active arm* between left
+    and right.  The inactive arm receives zero deltas.
+    """
+
+    def __init__(
+        self,
+        env,
+        x_step_size=1.0,
+        y_step_size=1.0,
+        z_step_size=1.0,
+        use_gripper=False,
+        auto_reset=False,
+        use_gamepad=True,
+        controller_config_path=None,
+    ):
+        super().__init__(env)
+        from gym_hil.wrappers.intervention_utils import (
+            GamepadController,
+            GamepadControllerHID,
+            KeyboardController,
+        )
+
+        if use_gamepad:
+            if sys.platform == "darwin":
+                self.controller = GamepadControllerHID(
+                    x_step_size=x_step_size,
+                    y_step_size=y_step_size,
+                    z_step_size=z_step_size,
+                )
+            else:
+                self.controller = GamepadController(
+                    x_step_size=x_step_size,
+                    y_step_size=y_step_size,
+                    z_step_size=z_step_size,
+                    config_path=controller_config_path,
+                )
+        else:
+            self.controller = KeyboardController(
+                x_step_size=x_step_size,
+                y_step_size=y_step_size,
+                z_step_size=z_step_size,
+            )
+
+        self.auto_reset = auto_reset
+        self.use_gripper = use_gripper
+        self._active_arm = "left"
+        self.controller.start()
+
+    def _build_bimanual_action(self):
+        self.controller.update()
+        if self.controller.get_toggle_arm_requested():
+            self.toggle_active_arm()
+        dx, dy, dz = self.controller.get_deltas()
+        intervention_is_active = self.controller.should_intervene()
+
+        arm_action = np.array([dx, dy, dz], dtype=np.float32)
+        grip_cmd = 1.0  # neutral
+        if self.use_gripper:
+            gc = self.controller.gripper_command()
+            if gc == "open":
+                grip_cmd = 2.0
+            elif gc == "close":
+                grip_cmd = 0.0
+
+        if self.use_gripper:
+            single = np.concatenate([arm_action, [grip_cmd]])
+            zero = np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+        else:
+            single = arm_action
+            zero = np.zeros(3, dtype=np.float32)
+
+        if self._active_arm == "left":
+            bimanual = np.concatenate([single, zero])
+        else:
+            bimanual = np.concatenate([zero, single])
+
+        episode_end_status = self.controller.get_episode_end_status()
+        terminate_episode = episode_end_status is not None
+        success = episode_end_status == "success"
+        rerecord = episode_end_status == "rerecord_episode"
+
+        return intervention_is_active, bimanual, terminate_episode, success, rerecord
+
+    def toggle_active_arm(self):
+        self._active_arm = "right" if self._active_arm == "left" else "left"
+        logging.info(f"Active arm toggled to: {self._active_arm}")
+
+    def step(self, action):
+        is_intervention, bi_action, terminate, success, rerecord = self._build_bimanual_action()
+
+        if terminate:
+            logging.info(f"Episode manually ended: {'SUCCESS' if success else 'FAILURE'}")
+
+        if is_intervention:
+            action = bi_action
+
+        obs, reward, terminated, truncated, info = self.env.step(action)
+
+        terminated = terminated or truncated or terminate
+        if success:
+            reward = 1.0
+
+        info["is_intervention"] = is_intervention
+        info["teleop_action"] = action
+        info["rerecord_episode"] = rerecord
+        info["active_arm"] = self._active_arm
+
+        if terminated or truncated:
+            info["next.success"] = success
+            if self.auto_reset:
+                obs, reset_info = self.reset()
+                info.update(reset_info)
+
+        return obs, reward, terminated, truncated, info
+
+    def reset(self, **kwargs):
+        self.controller.reset()
+        self._active_arm = "left"
+        return self.env.reset(**kwargs)
+
+    def close(self):
+        if hasattr(self, "controller"):
+            self.controller.stop()
+        return self.env.close()
+
+class BimanualGripperPenaltyWrapper(gym.Wrapper):
+    """Gripper penalty wrapper adapted for bimanual environments."""
+
+    def __init__(self, env, penalty=-0.05):
+        super().__init__(env)
+        self.penalty = penalty
+        self._last_left_grip = None
+        self._last_right_grip = None
+
+    def reset(self, **kwargs):
+        obs, info = self.env.reset(**kwargs)
+        self._last_left_grip = self.unwrapped.get_gripper_pose("left")[0]
+        self._last_right_grip = self.unwrapped.get_gripper_pose("right")[0]
+        return obs, info
+
+    def step(self, action):
+        obs, reward, terminated, truncated, info = self.env.step(action)
+
+        info["discrete_penalty"] = 0.0
+        left_grip_action = action[3] if len(action) >= 8 else 0.0
+        right_grip_action = action[7] if len(action) >= 8 else 0.0
+
+        if (left_grip_action < -0.5 and self._last_left_grip > 0.9) or \
+           (left_grip_action > 0.5 and self._last_left_grip < 0.1):
+            info["discrete_penalty"] += self.penalty
+        if (right_grip_action < -0.5 and self._last_right_grip > 0.9) or \
+           (right_grip_action > 0.5 and self._last_right_grip < 0.1):
+            info["discrete_penalty"] += self.penalty
+
+        self._last_left_grip = self.unwrapped.get_gripper_pose("left")[0]
+        self._last_right_grip = self.unwrapped.get_gripper_pose("right")[0]
+        return obs, reward, terminated, truncated, info
 
 class ResetDelayWrapper(gym.Wrapper):
     """

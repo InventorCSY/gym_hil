@@ -4,7 +4,7 @@ from typing import TypedDict
 
 import gymnasium as gym
 
-from gym_hil.envs.openarm_pick_gym_env import OpenArmPickCubeGymEnv
+from gym_hil.envs.bimanual_insert_gym_env import BimanualInsertionGymEnv
 from gym_hil.envs.panda_arrange_boxes_gym_env import PandaArrangeBoxesGymEnv
 from gym_hil.envs.panda_pick_gym_env import PandaPickCubeGymEnv
 from gym_hil.wrappers.hil_wrappers import (
@@ -22,6 +22,12 @@ class EEActionStepSize(TypedDict):
     y: float
     z: float
 
+_BIMANUAL_ENV_IDS = {
+    "gym_hil/BimanualInsertionBase-v0",
+}
+
+def _is_bimanual(env_id: str) -> bool:
+    return env_id in _BIMANUAL_ENV_IDS
 
 def wrap_env(
     env: gym.Env,
@@ -35,7 +41,7 @@ def wrap_env(
     gripper_penalty: float = -0.02,
     reset_delay_seconds: float = 1.0,
     controller_config_path: str = None,
-    num_arms: int = 1,
+    bimanual: bool = False,
 ) -> gym.Env:
     """Apply wrappers to an environment based on configuration.
 
@@ -56,26 +62,39 @@ def wrap_env(
         The wrapped environment
     """
 
-    if use_gripper:
-        env = GripperPenaltyWrapper(env, penalty=gripper_penalty)
-
     if not ee_step_size:
         ee_step_size = DEFAULT_EE_STEP_SIZE
-    env = EEActionWrapper(env, ee_action_step_size=ee_step_size, use_gripper=True, num_arms=num_arms)
 
-    if use_inputs_control:
-        # Apply control wrappers last
-        env = InputsControlWrapper(
-            env,
-            x_step_size=1.0,
-            y_step_size=1.0,
-            z_step_size=1.0,
-            use_gripper=use_gripper,
-            auto_reset=auto_reset,
-            use_gamepad=use_gamepad,
-            controller_config_path=controller_config_path,
-            num_arms=num_arms,
-        )
+    if bimanual:
+        if use_gripper:
+            env = BimanualGripperPenaltyWrapper(env, penalty=gripper_penalty)
+        env = BimanualEEActionWrapper(env, ee_action_step_size=ee_step_size, use_gripper=True)
+        if use_inputs_control:
+            env = BimanualInputsControlWrapper(
+                env,
+                x_step_size=1.0,
+                y_step_size=1.0,
+                z_step_size=1.0,
+                use_gripper=use_gripper,
+                auto_reset=auto_reset,
+                use_gamepad=use_gamepad,
+                controller_config_path=controller_config_path,
+            )
+    else:
+        if use_gripper:
+            env = GripperPenaltyWrapper(env, penalty=gripper_penalty)
+        env = EEActionWrapper(env, ee_action_step_size=ee_step_size, use_gripper=True)
+        if use_inputs_control:
+            env = InputsControlWrapper(
+                env,
+                x_step_size=1.0,
+                y_step_size=1.0,
+                z_step_size=1.0,
+                use_gripper=use_gripper,
+                auto_reset=auto_reset,
+                use_gamepad=use_gamepad,
+                controller_config_path=controller_config_path,
+            )
 
     # Apply wrappers in the correct order
     if use_viewer:
@@ -99,7 +118,7 @@ def make_env(
     gripper_penalty: float = -0.02,
     reset_delay_seconds: float = 1.0,
     controller_config_path: str | None = None,
-    num_arms: int = 1,
+    bimanual: bool = False,
     **kwargs,
 ) -> gym.Env:
     """Create and wrap an environment in a single function.
@@ -126,8 +145,8 @@ def make_env(
         env = PandaPickCubeGymEnv(**kwargs)
     elif env_id == "gym_hil/PandaArrangeBoxesBase-v0":
         env = PandaArrangeBoxesGymEnv(**kwargs)
-    elif env_id == "gym_hil/OpenArmPickCubeBase-v0":
-        env = OpenArmPickCubeGymEnv(**kwargs)
+    elif env_id == "gym_hil/BimanualInsertionBase-v0":
+        env = BimanualInsertionGymEnv(**kwargs)
     else:
         raise ValueError(f"Environment ID {env_id} not supported")
 
@@ -143,5 +162,5 @@ def make_env(
         gripper_penalty=gripper_penalty,
         reset_delay_seconds=reset_delay_seconds,
         controller_config_path=controller_config_path,
-        num_arms=num_arms,
+        bimanual=_is_bimanual(env_id),
     )
