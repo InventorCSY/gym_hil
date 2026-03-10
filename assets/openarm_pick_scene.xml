@@ -23,47 +23,50 @@
     <worldbody>
       <camera name="front" pos="1.3 0.0 0.7" quat="0.5963678 0.3799282 0.3799282 0.5963678" fovy="45"/>
       <light pos="0 0 3" dir="0 0 -1" diffuse="1 1 1" specular=".3 .3 .3"/>
-      <light pos="0 -.5 .4" mode="targetbodycom" target="block" diffuse=".8 .8 .8" specular=".3 .3 .3"/>
+      <light pos="0 -.5 .4" dir="0 0 -1" diffuse=".8 .8 .8" specular=".3 .3 .3"/>
       <geom name="floor" size="3 3 0.01" type="plane" material="grid"/>
 
-      <body name="ornate_table" pos="0.5 0 -0.02">
-        <!-- contype=3/conaffinity=3：桌面同时与机械臂(bit0)和block(bit1)碰撞 -->
-        <geom name="table_top" type="cylinder" size="0.35 0.02" pos="0 0 0.40" material="champagne_wood" contype="3" conaffinity="3" friction="0.8 0.01 0.01" solref="0.005 1" solimp="0.95 0.99 0.001"/>
-        <geom name="table_rim" type="cylinder" size="0.355 0.015" pos="0 0 0.385" material="white_carving" contype="0" conaffinity="0"/>
-        <geom name="base_cross_1" type="box" size="0.22 0.03 0.02" pos="0 0 0.06" material="champagne_wood" contype="0" conaffinity="0"/>
-        <geom name="base_cross_2" type="box" size="0.03 0.22 0.02" pos="0 0 0.06" material="champagne_wood" contype="0" conaffinity="0"/>
-        <geom name="center_knob" type="cylinder" size="0.04 0.05" pos="0 0 0.05" material="white_carving" contype="0" conaffinity="0"/>
-        <body name="leg_front">
-          <geom type="capsule" fromto="0.25 0 0.06  0.20 0 0.22" size="0.025" material="champagne_wood" contype="0" conaffinity="0"/>
-          <geom type="capsule" fromto="0.20 0 0.22  0.30 0 0.38" size="0.035" material="champagne_wood" contype="0" conaffinity="0"/>
-          <geom type="sphere" pos="0.30 0 0.36" size="0.04" material="white_carving" contype="0" conaffinity="0"/>
-          <geom type="box" pos="0.25 0 0.04" size="0.04 0.03 0.02" material="champagne_wood" contype="0" conaffinity="0"/>
+      <body name="ornate_table" pos="0.28 0 -0.02">
+        <geom name="table_top" type="box" size="0.15 0.15 0.02" pos="0 0 0.30" material="champagne_wood" contype="2" conaffinity="2" friction="0.8 0.01 0.01" solref="0.005 1" solimp="0.95 0.99 0.001"/>
+        <geom name="rim_front" type="box" size="0.153 0.008 0.015" pos=" 0      0.158 0.285" material="white_carving" contype="0" conaffinity="0"/>
+        <geom name="rim_back"  type="box" size="0.153 0.008 0.015" pos=" 0     -0.158 0.285" material="white_carving" contype="0" conaffinity="0"/>
+        <geom name="rim_left"  type="box" size="0.008 0.153 0.015" pos=" 0.158  0     0.285" material="white_carving" contype="0" conaffinity="0"/>
+        <geom name="rim_right" type="box" size="0.008 0.153 0.015" pos="-0.158  0     0.285" material="white_carving" contype="0" conaffinity="0"/>
+        <body name="leg_fl">
+          <geom type="box" fromto=" 0.11  0.11 0.02   0.11  0.11 0.28" size="0.025 0.025" material="champagne_wood" contype="0" conaffinity="0"/>
+          <geom type="box" pos=" 0.11  0.11 0.03" size="0.035 0.035 0.025" material="white_carving" contype="0" conaffinity="0"/>
         </body>
-        <body name="leg_back">
-          <geom type="capsule" fromto="-0.25 0 0.06  -0.20 0 0.22" size="0.025" material="champagne_wood" contype="0" conaffinity="0"/>
-          <geom type="capsule" fromto="-0.20 0 0.22  -0.30 0 0.38" size="0.035" material="champagne_wood" contype="0" conaffinity="0"/>
-          <geom type="sphere" pos="-0.30 0 0.36" size="0.04" material="white_carving" contype="0" conaffinity="0"/>
-          <geom type="box" pos="-0.25 0 0.04" size="0.04 0.03 0.02" material="champagne_wood" contype="0" conaffinity="0"/>
+        <body name="leg_fr">
+          <geom type="box" fromto=" 0.11 -0.11 0.02   0.11 -0.11 0.28" size="0.025 0.025" material="champagne_wood" contype="0" conaffinity="0"/>
+          <geom type="box" pos=" 0.11 -0.11 0.03" size="0.035 0.035 0.025" material="white_carving" contype="0" conaffinity="0"/>
         </body>
-        <body name="leg_left">
-          <geom type="capsule" fromto="0 0.25 0.06  0 0.20 0.22" size="0.025" material="champagne_wood" contype="0" conaffinity="0"/>
-          <geom type="capsule" fromto="0 0.20 0.22  0 0.30 0.38" size="0.035" material="champagne_wood" contype="0" conaffinity="0"/>
-          <geom type="sphere" pos="0 0.30 0.36" size="0.04" material="white_carving" contype="0" conaffinity="0"/>
-          <geom type="box" pos="0 0.25 0.04" size="0.03 0.04 0.02" material="champagne_wood" contype="0" conaffinity="0"/>
+        <body name="leg_bl">
+          <geom type="box" fromto="-0.11  0.11 0.02  -0.11  0.11 0.28" size="0.025 0.025" material="champagne_wood" contype="0" conaffinity="0"/>
+          <geom type="box" pos="-0.11  0.11 0.03" size="0.035 0.035 0.025" material="white_carving" contype="0" conaffinity="0"/>
         </body>
-        <body name="leg_right">
-          <geom type="capsule" fromto="0 -0.25 0.06  0 -0.20 0.22" size="0.025" material="champagne_wood" contype="0" conaffinity="0"/>
-          <geom type="capsule" fromto="0 -0.20 0.22  0 -0.30 0.38" size="0.035" material="champagne_wood" contype="0" conaffinity="0"/>
-          <geom type="sphere" pos="0 -0.30 0.36" size="0.04" material="white_carving" contype="0" conaffinity="0"/>
-          <geom type="box" pos="0 -0.25 0.04" size="0.03 0.04 0.02" material="champagne_wood" contype="0" conaffinity="0"/>
+        <body name="leg_br">
+          <geom type="box" fromto="-0.11 -0.11 0.02  -0.11 -0.11 0.28" size="0.025 0.025" material="champagne_wood" contype="0" conaffinity="0"/>
+          <geom type="box" pos="-0.11 -0.11 0.03" size="0.035 0.035 0.025" material="white_carving" contype="0" conaffinity="0"/>
         </body>
       </body>
 
-      <body name="block" pos="0.5 0 .42">
-        <freejoint name="block"/>
-        <!-- contype=3/conaffinity=3：block同时与机械臂(bit0)和桌面(bit1)碰撞 -->
-        <geom name="block" type="box" size=".02 .02 .02" mass="0.1" rgba=".6 .3 .6 1" contype="3" conaffinity="3"/>
+      <body name="peg" pos="0.28 0.08 0.36" quat="0.7071068 0 -0.7071068 0">
+          <joint name="red_peg_joint" type="free" frictionloss="0.01" />
+          <inertial pos="0 0 0" mass="0.05" diaginertia="0.002 0.002 0.002" />
+          <geom condim="4" solimp="2 1 0.01" solref="0.01 1" friction="1 0.005 0.0001" pos="0 0 0" size="0.06 0.01 0.01" type="box" name="red_peg" rgba="1 0 0 1" conaffinity="3"/>
       </body>
+
+      <body name="socket" pos="0.28 -0.08 0.36" quat="0.7071068 0 -0.7071068 0">
+          <joint name="blue_socket_joint" type="free" frictionloss="0.01" />
+          <inertial pos="0 0 0" mass="0.05" diaginertia="0.002 0.002 0.002" />
+<!--            <geom condim="4" solimp="2 1 0.01" solref="0.01 1" friction="1 0.005 0.0001" pos="0 0 0" size="0.06 0.01 0.01" type="box" name="red_peg_ref" rgba="1 0 0 1" />-->
+          <geom condim="4" solimp="2 1 0.01" solref="0.01 1" friction="1 0.05 0.001" pos="0 0 -0.02" size="0.06 0.018 0.002" type="box" name="socket-1" rgba="0 0 1 1" conaffinity="3"/>
+          <geom condim="4" solimp="2 1 0.01" solref="0.01 1" friction="1 0.05 0.001" pos="0 0 0.02" size="0.06 0.018 0.002" type="box" name="socket-2" rgba="0 0 1 1" conaffinity="3"/>
+          <geom condim="4" solimp="2 1 0.01" solref="0.01 1" friction="1 0.05 0.001" pos="0 0.02 0" size="0.06 0.002 0.018" type="box" name="socket-3" rgba="0 0 1 1" conaffinity="3"/>
+          <geom condim="4" solimp="2 1 0.01" solref="0.01 1" friction="1 0.05 0.001" pos="0 -0.02 0" size="0.06 0.002 0.018" type="box" name="socket-4" rgba="0 0 1 1" conaffinity="3"/>
+          <geom condim="4" solimp="2 1 0.01" solref="0.01 1" friction="1 0.005 0.0001" pos="0 0 0" size="0.04 0.01 0.01" type="box" name="pin" rgba="1 0 0 1" conaffinity="3"/>
+      </body>
+
       <body name="target_left" pos=".15 0 .5" quat="0 1 0 0" mocap="true">
         <geom name="target_left" type="box" size=".03 .03 .03" contype="0" conaffinity="0" rgba=".6 .3 .3 0"/>
       </body>
@@ -73,7 +76,9 @@
     </worldbody>
 
     <sensor>
-      <framepos name="block_pos" objtype="geom" objname="block"/>
-      <framequat name="block_quat" objtype="geom" objname="block"/>
+      <framepos name="peg_pos" objtype="body" objname="peg"/>
+      <framepos name="socket_pos" objtype="body" objname="socket"/>
+      <framequat name="peg_quat" objtype="body" objname="peg"/>
+      <framequat name="socket_quat" objtype="body" objname="socket"/>
     </sensor>
   </mujoco>
