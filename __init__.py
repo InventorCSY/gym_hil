@@ -16,7 +16,8 @@
 
 import gymnasium as gym
 
-from gym_hil.mujoco_gym_env import FrankaGymEnv, OpenArmGymEnv, GymRenderingSpec, MujocoGymEnv
+from gym_hil.mujoco_gym_env import FrankaGymEnv, GymRenderingSpec, MujocoGymEnv
+from gym_hil.envs.bimanual_openarm_gym_env import BimanualOpenArmGymEnv
 from gym_hil.wrappers.factory import make_env, wrap_env
 from gym_hil.wrappers.viewer_wrapper import PassiveViewerWrapper
 

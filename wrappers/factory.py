@@ -4,7 +4,7 @@ from typing import TypedDict
 
 import gymnasium as gym
 
-from gym_hil.envs.bimanual_insert_gym_env import BimanualInsertionGymEnv
+from gym_hil.envs.bimanual_insertion_gym_env import BimanualInsertionGymEnv
 from gym_hil.envs.panda_arrange_boxes_gym_env import PandaArrangeBoxesGymEnv
 from gym_hil.envs.panda_pick_gym_env import PandaPickCubeGymEnv
 from gym_hil.wrappers.hil_wrappers import (
@@ -13,6 +13,9 @@ from gym_hil.wrappers.hil_wrappers import (
     GripperPenaltyWrapper,
     InputsControlWrapper,
     ResetDelayWrapper,
+    BimanualGripperPenaltyWrapper,
+    BimanualEEActionWrapper,
+    BimanualInputsControlWrapper,
 )
 from gym_hil.wrappers.viewer_wrapper import PassiveViewerWrapper
 
