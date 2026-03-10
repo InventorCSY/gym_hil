@@ -414,6 +414,7 @@ class BimanualInputsControlWrapper(gym.Wrapper):
         self.use_gripper = use_gripper
         self._active_arm = "left"
         self.controller.start()
+        print(f"Currently controlling: {self._active_arm} arm")
 
     def _build_bimanual_action(self):
         self.controller.update()
@@ -453,6 +454,7 @@ class BimanualInputsControlWrapper(gym.Wrapper):
     def toggle_active_arm(self):
         self._active_arm = "right" if self._active_arm == "left" else "left"
         logging.info(f"Active arm toggled to: {self._active_arm}")
+        print(f"Currently controlling: {self._active_arm} arm")
 
     def step(self, action):
         is_intervention, bi_action, terminate, success, rerecord = self._build_bimanual_action()
@@ -483,9 +485,13 @@ class BimanualInputsControlWrapper(gym.Wrapper):
         return obs, reward, terminated, truncated, info
 
     def reset(self, **kwargs):
+        self.controller.blocked = True
         self.controller.reset()
         self._active_arm = "left"
-        return self.env.reset(**kwargs)
+        print(f"Currently controlling: {self._active_arm} arm")
+        result = self.env.reset(**kwargs)
+        self.controller.blocked = False
+        return result
 
     def close(self):
         if hasattr(self, "controller"):

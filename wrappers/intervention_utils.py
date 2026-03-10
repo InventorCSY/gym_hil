@@ -189,10 +189,14 @@ class KeyboardController(InputController):
                     self.episode_end_status = "failure"
                 elif key == keyboard.Key.space:
                     self.key_states["intervention"] = not self.key_states["intervention"]
-                elif key == keyboard.Key.x:
-                    self.key_states["toggle_arm"] = True
-                elif key == keyboard.Key.r:
-                    self.key_states["rerecord"] = True
+            except AttributeError:
+                pass
+            try:
+                if hasattr(key, "char"):
+                    if key.char == "y":
+                        self.key_states["toggle_arm"] = True
+                    elif key.char == "r":
+                        self.key_states["rerecord"] = True
             except AttributeError:
                 pass
 
@@ -228,7 +232,7 @@ class KeyboardController(InputController):
         print("  Enter: End episode with SUCCESS")
         print("  Backspace: End episode with FAILURE")
         print("  Space: Start/Stop Intervention")
-        print("  X: Toggle active arm (left/right)")
+        print("  Y: Toggle active arm (left/right)")
         print("  ESC: Exit")
 
     def stop(self):
