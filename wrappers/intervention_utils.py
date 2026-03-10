@@ -114,6 +114,10 @@ class InputController:
         """Return True if intervention flag was set."""
         return self.intervention_flag
 
+    def get_toggle_arm_requested(self):
+        """Return True if a request to toggle the active arm was made. Resets after reading."""
+        return False
+
     def gripper_command(self):
         """Return the current gripper command."""
         if self.num_arms == 1:
@@ -138,8 +142,8 @@ class InputController:
 class KeyboardController(InputController):
     """Generate motion deltas from keyboard input."""
 
-    def __init__(self, x_step_size=0.01, y_step_size=0.01, z_step_size=0.01, num_arms=1):
-        super().__init__(x_step_size, y_step_size, z_step_size, num_arms)
+    def __init__(self, x_step_size=0.01, y_step_size=0.01, z_step_size=0.01):
+        super().__init__(x_step_size, y_step_size, z_step_size)
         self.key_states = {
             "forward_x": False,
             "backward_x": False,
@@ -151,15 +155,9 @@ class KeyboardController(InputController):
             "failure": False,
             "intervention": False,
             "rerecord": False,
+            "toggle_arm": False,
         }
         self.listener = None
-        if num_arms > 1:
-            # Add keys for the second arm (Left Arm)
-            self.key_states.update({
-                "a2_forward_x": False, "a2_backward_x": False,
-                "a2_forward_y": False, "a2_backward_y": False,
-                "a2_forward_z": False, "a2_backward_z": False,
-            })
 
     def start(self):
         """Start the keyboard listener."""
@@ -180,23 +178,9 @@ class KeyboardController(InputController):
                 elif key == keyboard.Key.shift_r:
                     self.key_states["forward_z"] = True
                 elif key == keyboard.Key.ctrl_r:
-                    if self.num_arms > 1: self.open_gripper_command[0] = True
-                    else: self.open_gripper_command = True
+                    self.open_gripper_command = True
                 elif key == keyboard.Key.ctrl_l:
-                    if self.num_arms > 1: self.close_gripper_command[0] = True
-                    else: self.close_gripper_command = True
-                
-                # Second arm controls (WASD + QE + 1/2)
-                if self.num_arms > 1 and hasattr(key, 'char'):
-                    if key.char == 'w': self.key_states["a2_forward_x"] = True
-                    elif key.char == 's': self.key_states["a2_backward_x"] = True
-                    elif key.char == 'a': self.key_states["a2_forward_y"] = True
-                    elif key.char == 'd': self.key_states["a2_backward_y"] = True
-                    elif key.char == 'e': self.key_states["a2_forward_z"] = True
-                    elif key.char == 'q': self.key_states["a2_backward_z"] = True
-                    elif key.char == '2': self.open_gripper_command[1] = True
-                    elif key.char == '1': self.close_gripper_command[1] = True
-
+                    self.close_gripper_command = True
                 elif key == keyboard.Key.enter:
                     self.key_states["success"] = True
                     self.episode_end_status = "success"
@@ -205,6 +189,8 @@ class KeyboardController(InputController):
                     self.episode_end_status = "failure"
                 elif key == keyboard.Key.space:
                     self.key_states["intervention"] = not self.key_states["intervention"]
+                elif key == keyboard.Key.x:
+                    self.key_states["toggle_arm"] = True
                 elif key == keyboard.Key.r:
                     self.key_states["rerecord"] = True
             except AttributeError:
@@ -225,22 +211,9 @@ class KeyboardController(InputController):
                 elif key == keyboard.Key.shift_r:
                     self.key_states["forward_z"] = False
                 elif key == keyboard.Key.ctrl_r:
-                    if self.num_arms > 1: self.open_gripper_command[0] = False
-                    else: self.open_gripper_command = False
+                    self.open_gripper_command = False
                 elif key == keyboard.Key.ctrl_l:
-                    if self.num_arms > 1: self.close_gripper_command[0] = False
-                    else: self.close_gripper_command = False
-                
-                # Second arm release
-                if self.num_arms > 1 and hasattr(key, 'char'):
-                    if key.char == 'w': self.key_states["a2_forward_x"] = False
-                    elif key.char == 's': self.key_states["a2_backward_x"] = False
-                    elif key.char == 'a': self.key_states["a2_forward_y"] = False
-                    elif key.char == 'd': self.key_states["a2_backward_y"] = False
-                    elif key.char == 'e': self.key_states["a2_forward_z"] = False
-                    elif key.char == 'q': self.key_states["a2_backward_z"] = False
-                    elif key.char == '2': self.open_gripper_command[1] = False
-                    elif key.char == '1': self.close_gripper_command[1] = False
+                    self.close_gripper_command = False
 
             except AttributeError:
                 pass
@@ -249,16 +222,13 @@ class KeyboardController(InputController):
         self.listener.start()
 
         print("Keyboard controls:")
-        print("  Arrow keys: Move Arm 1 in X-Y plane")
-        print("  Shift and Shift_R: Move Arm 1 in Z axis")
-        print("  Right Ctrl and Left Ctrl: Open and close Arm 1 gripper")
-        if self.num_arms > 1:
-            print("  WASD: Move Arm 2 in X-Y plane")
-            print("  Q/E: Move Arm 2 in Z axis")
-            print("  1/2: Close and Open Arm 2 gripper")
+        print("  Arrow keys: Move in X-Y plane")
+        print("  Shift and Shift_R: Move in Z axis")
+        print("  Right Ctrl and Left Ctrl: Open and close gripper")
         print("  Enter: End episode with SUCCESS")
         print("  Backspace: End episode with FAILURE")
         print("  Space: Start/Stop Intervention")
+        print("  X: Toggle active arm (left/right)")
         print("  ESC: Exit")
 
     def stop(self):
@@ -283,17 +253,6 @@ class KeyboardController(InputController):
         if self.key_states["backward_z"]:
             delta_z -= self.z_step_size
 
-        if self.num_arms > 1:
-            delta_x2 = delta_y2 = delta_z2 = 0.0
-            if self.key_states["a2_forward_x"]: delta_x2 += self.x_step_size
-            if self.key_states["a2_backward_x"]: delta_x2 -= self.x_step_size
-            if self.key_states["a2_forward_y"]: delta_y2 += self.y_step_size
-            if self.key_states["a2_backward_y"]: delta_y2 -= self.y_step_size
-            if self.key_states["a2_forward_z"]: delta_z2 += self.z_step_size
-            if self.key_states["a2_backward_z"]: delta_z2 -= self.z_step_size
-            
-            return delta_x, delta_y, delta_z, delta_x2, delta_y2, delta_z2
-
         return delta_x, delta_y, delta_z
 
     def should_save(self):
@@ -303,6 +262,12 @@ class KeyboardController(InputController):
     def should_intervene(self):
         """Return True if intervention flag was set."""
         return self.key_states["intervention"]
+
+    def get_toggle_arm_requested(self):
+        """Return True if Tab was pressed to toggle the active arm. Resets after reading."""
+        requested = self.key_states["toggle_arm"]
+        self.key_states["toggle_arm"] = False
+        return requested
 
     def reset(self):
         """Reset the controller."""

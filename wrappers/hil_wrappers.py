@@ -173,7 +173,6 @@ class InputsControlWrapper(gym.Wrapper):
                 x_step_size=x_step_size,
                 y_step_size=y_step_size,
                 z_step_size=z_step_size,
-                num_arms=num_arms,
             )
 
         self.auto_reset = auto_reset
