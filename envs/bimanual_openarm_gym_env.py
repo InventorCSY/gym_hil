@@ -10,8 +10,7 @@ from gymnasium import spaces
 
 from gym_hil.controllers import opspace
 from gym_hil.controllers.opspace import mat_to_quat
-from gym_hil.mujoco_gym_env import GymRenderingSpec, MujocoGymEnv
-
+from gym_hil.mujoco_gym_env import GymRenderingSpec, MujocoGymEnv, MAX_GRIPPER_COMMAND
 
 class BimanualOpenArmGymEnv(MujocoGymEnv):
     """Base class for OpenArm robot environments."""
