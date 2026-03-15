@@ -221,12 +221,9 @@ class BimanualPickGymEnv(BimanualOpenArmGymEnv):
         return float(self._compute_staged_reward())
 
     def _compute_staged_reward(self) -> int:
-        """Staged sparse reward 0–4 tracking insertion progress via contact pairs.
+        """Staged sparse reward 0–1 tracking pick progress via contact pairs.
 
-        Stage 1 – right gripper touches peg AND left gripper touches socket
-        Stage 2 – both objects lifted off the table
-        Stage 3 – peg contacts the socket body (alignment achieved)
-        Stage 4 – peg contacts the inner pin (successful insertion)
+        Stage 1 – both grippers have contact with their respective object and both are lifted off the table
         """
         cp = self._get_contact_pairs()
 
@@ -234,8 +231,6 @@ class BimanualPickGymEnv(BimanualOpenArmGymEnv):
         touch_left = self._any_contact(cp, _LEFT_FINGER_GEOMS, _SOCKET_GEOMS)
         peg_on_table = self._any_contact(cp, {_PEG_GEOM}, {_TABLE_GEOM})
         socket_on_table = self._any_contact(cp, _SOCKET_GEOMS, {_TABLE_GEOM})
-        peg_touch_socket = self._any_contact(cp, {_PEG_GEOM}, _SOCKET_GEOMS)
-        pin_touched = (_PEG_GEOM, _PIN_GEOM) in cp
 
         reward = 0
         if touch_right and touch_left and not peg_on_table and not socket_on_table:  # both lifted
