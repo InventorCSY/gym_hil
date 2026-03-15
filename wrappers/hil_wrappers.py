@@ -49,7 +49,6 @@ class GripperPenaltyWrapper(gym.Wrapper):
         self.last_gripper_pos = self.unwrapped.get_gripper_pose() / MAX_GRIPPER_COMMAND
         return observation, reward, terminated, truncated, info
 
-
 class EEActionWrapper(gym.ActionWrapper):
     def __init__(self, env, ee_action_step_size, use_gripper=False, num_arms=1):
         super().__init__(env)
@@ -107,7 +106,6 @@ class EEActionWrapper(gym.ActionWrapper):
             for i in range(self.num_arms)
         ]
         return np.concatenate(expanded)
-
 
 class InputsControlWrapper(gym.Wrapper):
     """

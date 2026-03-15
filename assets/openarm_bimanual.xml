@@ -503,11 +503,6 @@
       </body>
     </body>
     <site name="world_site" pos="0 0 0" quat="1 0 0 0" />
-    <camera name="front_camera" mode="track" fovy="90.0"
-      quat="4.329780281177467e-17 4.329780281177466e-17 0.7071067811865475 0.7071067811865476"
-      pos="0.0 2.0 0.5" />
-    <camera name="side_camera" mode="track" fovy="90.0"
-      quat="-0.5 -0.4999999999999999 0.5 0.5000000000000001" pos="-2.0 0.0 0.5" />
 
   </worldbody>
 
@@ -582,6 +577,55 @@
   </contact>
 
   <sensor>
+    <jointpos name="left_joint1_pos" joint="openarm_left_joint1" />
+    <jointpos name="left_joint2_pos" joint="openarm_left_joint2" />
+    <jointpos name="left_joint3_pos" joint="openarm_left_joint3" />
+    <jointpos name="left_joint4_pos" joint="openarm_left_joint4" />
+    <jointpos name="left_joint5_pos" joint="openarm_left_joint5" />
+    <jointpos name="left_joint6_pos" joint="openarm_left_joint6" />
+    <jointpos name="left_joint7_pos" joint="openarm_left_joint7" />
+    <jointpos name="right_joint1_pos" joint="openarm_right_joint1" />
+    <jointpos name="right_joint2_pos" joint="openarm_right_joint2" />
+    <jointpos name="right_joint3_pos" joint="openarm_right_joint3" />
+    <jointpos name="right_joint4_pos" joint="openarm_right_joint4" />
+    <jointpos name="right_joint5_pos" joint="openarm_right_joint5" />
+    <jointpos name="right_joint6_pos" joint="openarm_right_joint6" />
+    <jointpos name="right_joint7_pos" joint="openarm_right_joint7" />
+
+    <jointvel name="left_joint1_vel" joint="openarm_left_joint1" />
+    <jointvel name="left_joint2_vel" joint="openarm_left_joint2" />
+    <jointvel name="left_joint3_vel" joint="openarm_left_joint3" />
+    <jointvel name="left_joint4_vel" joint="openarm_left_joint4" />
+    <jointvel name="left_joint5_vel" joint="openarm_left_joint5" />
+    <jointvel name="left_joint6_vel" joint="openarm_left_joint6" />
+    <jointvel name="left_joint7_vel" joint="openarm_left_joint7" />
+    <jointvel name="right_joint1_vel" joint="openarm_right_joint1" />
+    <jointvel name="right_joint2_vel" joint="openarm_right_joint2" />
+    <jointvel name="right_joint3_vel" joint="openarm_right_joint3" />
+    <jointvel name="right_joint4_vel" joint="openarm_right_joint4" />
+    <jointvel name="right_joint5_vel" joint="openarm_right_joint5" />
+    <jointvel name="right_joint6_vel" joint="openarm_right_joint6" />
+    <jointvel name="right_joint7_vel" joint="openarm_right_joint7" />
+
+    <actuatorfrc name="left_joint1_torque" actuator="left_joint1_ctrl" />
+    <actuatorfrc name="left_joint2_torque" actuator="left_joint2_ctrl" />
+    <actuatorfrc name="left_joint3_torque" actuator="left_joint3_ctrl" />
+    <actuatorfrc name="left_joint4_torque" actuator="left_joint4_ctrl" />
+    <actuatorfrc name="left_joint5_torque" actuator="left_joint5_ctrl" />
+    <actuatorfrc name="left_joint6_torque" actuator="left_joint6_ctrl" />
+    <actuatorfrc name="left_joint7_torque" actuator="left_joint7_ctrl" />
+    <actuatorfrc name="right_joint1_torque" actuator="right_joint1_ctrl" />
+    <actuatorfrc name="right_joint2_torque" actuator="right_joint2_ctrl" />
+    <actuatorfrc name="right_joint3_torque" actuator="right_joint3_ctrl" />
+    <actuatorfrc name="right_joint4_torque" actuator="right_joint4_ctrl" />
+    <actuatorfrc name="right_joint5_torque" actuator="right_joint5_ctrl" />
+    <actuatorfrc name="right_joint6_torque" actuator="right_joint6_ctrl" />
+    <actuatorfrc name="right_joint7_torque" actuator="right_joint7_ctrl" />
+
+    <jointpos name="left_finger1_pos" joint="openarm_left_finger_joint1" />
+    <jointpos name="left_finger2_pos" joint="openarm_left_finger_joint2" />
+    <jointpos name="right_finger1_pos" joint="openarm_right_finger_joint1" />
+    <jointpos name="right_finger2_pos" joint="openarm_right_finger_joint2" />
     <framepos name="world_site_pos" objtype="site" objname="world_site" />
     <framequat name="world_site_quat" objtype="site" objname="world_site" />
     <framelinvel name="world_site_linvel" objtype="site" objname="world_site" />

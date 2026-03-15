@@ -27,17 +27,13 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
         # Left arm
         left_home_position: np.ndarray = np.asarray([0.0, 0.0, 0.0, 1.2, 0.0, 0.0, 0.0]),  # noqa: B008
         left_cartesian_bounds: np.ndarray = np.asarray([[0.1, -0.2, 0.0], [0.4, 0.2, 0.4]]),  # noqa: B008
-        left_joint_names: list[str] | None = None,
-        left_actuator_names: list[str] | None = None,
-        left_gripper_actuator_name: str = "left_finger1_ctrl",
-        left_pinch_site_name: str = "left_pinch",
+        left_joint_names: list | None = None,
+        left_actuator_names: list | None = None,
         # Right arm
-        right_joint_names: list[str] | None = None,
-        right_actuator_names: list[str] | None = None,
-        right_gripper_actuator_name: str = "right_finger1_ctrl",
-        right_pinch_site_name: str = "right_pinch",
         right_home_position: np.ndarray = np.asarray([0.0, 0.0, 0.0, 1.2, 0.0, 0.0, 0.0]),  # noqa: B008
         right_cartesian_bounds: np.ndarray = np.asarray([[0.1, -0.6, 0.0], [0.4, 0.0, 0.4]]),  # noqa: B008
+        right_joint_names: list | None = None,
+        right_actuator_names: list | None = None,
     ):
         if xml_path is None:
             # Default to a placeholder path if not provided
@@ -65,13 +61,13 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
         self.image_obs = image_obs
 
         # Setup cameras
-        self.camera_id = []
-        for cam_name in ["front", "handcam_rgb"]:
-            cam_id = mujoco.mj_name2id(self._model, mujoco.mjtObj.mjOBJ_CAMERA, cam_name)
-            if cam_id != -1:
-                self.camera_id.append(cam_id)
-        if not self.camera_id:
-            self.camera_id = [-1]
+        camera_name_1 = "front"
+        camera_name_2 = "left_wrist_cam_rgb"
+        camera_name_3 = "right_wrist_cam_rgb"
+        camera_id_1 = mujoco.mj_name2id(self._model, mujoco.mjtObj.mjOBJ_CAMERA, camera_name_1)
+        camera_id_2 = mujoco.mj_name2id(self._model, mujoco.mjtObj.mjOBJ_CAMERA, camera_name_2)
+        camera_id_3 = mujoco.mj_name2id(self._model, mujoco.mjtObj.mjOBJ_CAMERA, camera_name_3)
+        self.camera_id = (camera_id_1, camera_id_2, camera_id_3)
 
         # Cache robot IDs (Left)
         if left_joint_names is None:
@@ -81,9 +77,8 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
 
         self._left_robot_dof_ids = np.asarray([self._model.joint(name).id for name in left_joint_names])
         self._left_robot_ctrl_ids = np.asarray([self._model.actuator(name).id for name in left_actuator_names])
-        
-        self._left_gripper_ctrl_id = mujoco.mj_name2id(self._model, mujoco.mjtObj.mjOBJ_ACTUATOR, left_gripper_actuator_name)
-        self._left_pinch_site_id = mujoco.mj_name2id(self._model, mujoco.mjtObj.mjOBJ_SITE, left_pinch_site_name)
+        self._left_gripper_ctrl_id = self._model.actuator("left_finger1_ctrl").id
+        self._left_pinch_site_id = self._model.site("left_pinch").id
 
         # Cache robot IDs (Right)
         if right_joint_names is None:
@@ -93,8 +88,8 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
 
         self._right_robot_dof_ids = np.asarray([self._model.joint(name).id for name in right_joint_names])
         self._right_robot_ctrl_ids = np.asarray([self._model.actuator(name).id for name in right_actuator_names])
-        self._right_gripper_ctrl_id = mujoco.mj_name2id(self._model, mujoco.mjtObj.mjOBJ_ACTUATOR, right_gripper_actuator_name)
-        self._right_pinch_site_id = mujoco.mj_name2id(self._model, mujoco.mjtObj.mjOBJ_SITE, right_pinch_site_name)
+        self._right_gripper_ctrl_id = self._model.actuator("right_finger1_ctrl").id
+        self._right_pinch_site_id = self._model.site("right_pinch").id
 
         # Setup observation and action spaces
         self._setup_observation_space()
@@ -122,6 +117,21 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
             )
         }
         self.observation_space = spaces.Dict(base_obs_space)
+
+        if self.image_obs:
+            self.observation_space = spaces.Dict(
+                {
+                    **base_obs_space,
+                    "pixels": spaces.Dict(
+                        {
+                            "front": spaces.Box(0, 255, (self._render_specs.height, self._render_specs.width, 3), dtype=np.uint8),
+                            "left_wrist": spaces.Box(0, 255, (self._render_specs.height, self._render_specs.width, 3), dtype=np.uint8),
+                            "right_wrist": spaces.Box(0, 255, (self._render_specs.height, self._render_specs.width, 3), dtype=np.uint8),
+                        }
+                    ),
+                }
+            )
+
 
     def _setup_action_space(self):
         self.action_space = spaces.Box(low=-1.0, high=1.0, shape=(14,), dtype=np.float32)
