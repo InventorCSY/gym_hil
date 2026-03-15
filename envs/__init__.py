@@ -23,5 +23,6 @@ __all__ = [
     "PandaPickCubeGymEnv", 
     "PandaArrangeBoxesGymEnv", 
     "BimanualOpenArmGymEnv", 
-    "BimanualInsertionGymEnv"
+    "BimanualInsertionGymEnv",
+    "BimanualPickGymEnv"
 ]
