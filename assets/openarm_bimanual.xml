@@ -626,6 +626,16 @@
     <jointpos name="left_finger2_pos" joint="openarm_left_finger_joint2" />
     <jointpos name="right_finger1_pos" joint="openarm_right_finger_joint1" />
     <jointpos name="right_finger2_pos" joint="openarm_right_finger_joint2" />
+
+    <framepos name="left_pinch_pos" objtype="site" objname="left_pinch" />
+    <framequat name="left_pinch_quat" objtype="site" objname="left_pinch" />
+    <framelinvel name="left_pinch_linvel" objtype="site" objname="left_pinch" />
+    <frameangvel name="left_pinch_angvel" objtype="site" objname="left_pinch" />
+    <framepos name="right_pinch_pos" objtype="site" objname="right_pinch" />
+    <framequat name="right_pinch_quat" objtype="site" objname="right_pinch" />
+    <framelinvel name="right_pinch_linvel" objtype="site" objname="right_pinch" />
+    <frameangvel name="right_pinch_angvel" objtype="site" objname="right_pinch" />
+    
     <framepos name="world_site_pos" objtype="site" objname="world_site" />
     <framequat name="world_site_quat" objtype="site" objname="world_site" />
     <framelinvel name="world_site_linvel" objtype="site" objname="world_site" />

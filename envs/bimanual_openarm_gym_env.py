@@ -27,13 +27,9 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
         # Left arm
         left_home_position: np.ndarray = np.asarray([0.0, 0.0, 0.0, 1.2, 0.0, 0.0, 0.0]),  # noqa: B008
         left_cartesian_bounds: np.ndarray = np.asarray([[0.1, -0.2, 0.0], [0.4, 0.2, 0.4]]),  # noqa: B008
-        left_joint_names: list | None = None,
-        left_actuator_names: list | None = None,
         # Right arm
         right_home_position: np.ndarray = np.asarray([0.0, 0.0, 0.0, 1.2, 0.0, 0.0, 0.0]),  # noqa: B008
         right_cartesian_bounds: np.ndarray = np.asarray([[0.1, -0.6, 0.0], [0.4, 0.0, 0.4]]),  # noqa: B008
-        right_joint_names: list | None = None,
-        right_actuator_names: list | None = None,
     ):
         if xml_path is None:
             # Default to a placeholder path if not provided
@@ -70,10 +66,8 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
         self.camera_id = (camera_id_1, camera_id_2, camera_id_3)
 
         # Cache robot IDs (Left)
-        if left_joint_names is None:
-            left_joint_names = [f"openarm_left_joint{i}" for i in range(1, 8)]
-        if left_actuator_names is None:
-            left_actuator_names = [f"left_joint{i}_ctrl" for i in range(1, 8)]
+        left_joint_names = [f"openarm_left_joint{i}" for i in range(1, 8)]
+        left_actuator_names = [f"left_joint{i}_ctrl" for i in range(1, 8)]
 
         self._left_robot_dof_ids = np.asarray([self._model.joint(name).id for name in left_joint_names])
         self._left_robot_ctrl_ids = np.asarray([self._model.actuator(name).id for name in left_actuator_names])
@@ -81,10 +75,8 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
         self._left_pinch_site_id = self._model.site("left_pinch").id
 
         # Cache robot IDs (Right)
-        if right_joint_names is None:
-            right_joint_names = [f"openarm_right_joint{i}" for i in range(1, 8)]
-        if right_actuator_names is None:
-            right_actuator_names = [f"right_joint{i}_ctrl" for i in range(1, 8)]
+        right_joint_names = [f"openarm_right_joint{i}" for i in range(1, 8)]
+        right_actuator_names = [f"right_joint{i}_ctrl" for i in range(1, 8)]
 
         self._right_robot_dof_ids = np.asarray([self._model.joint(name).id for name in right_joint_names])
         self._right_robot_ctrl_ids = np.asarray([self._model.actuator(name).id for name in right_actuator_names])
@@ -148,14 +140,16 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
         mujoco.mj_forward(self._model, self._data)
 
         if self._left_pinch_site_id != -1 and self._model.nmocap > 0:
-            tcp_pos = self._data.site(self._left_pinch_site_id).xpos
+            tcp_pos = self._data.sensor("left_pinch_pos").data
+            tcp_quat = self._data.sensor("left_pinch_quat").data    
             self._data.mocap_pos[0] = tcp_pos
-            mujoco.mju_mat2Quat(self._data.mocap_quat[0], self._data.site(self._left_pinch_site_id).xmat)
+            self._data.mocap_quat[0] = tcp_quat
 
         if self._right_pinch_site_id != -1 and self._model.nmocap > 1:
-            tcp_pos = self._data.site(self._right_pinch_site_id).xpos
+            tcp_pos = self._data.sensor("right_pinch_pos").data
+            tcp_quat = self._data.sensor("right_pinch_quat").data
             self._data.mocap_pos[1] = tcp_pos
-            mujoco.mju_mat2Quat(self._data.mocap_quat[1], self._data.site(self._right_pinch_site_id).xmat)
+            self._data.mocap_quat[1] = tcp_quat
 
     def apply_action(self, action):
         """Apply the action to the robot using OSC."""
@@ -195,7 +189,7 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
             self._data.ctrl[gripper_id] = ng * MAX_GRIPPER_COMMAND
 
     def _compute_tau(self, is_right=False):
-        site_id = self._right_pinch_site_id if is_right else self._left_pinch_site_id
+        pinch_site_id = self._right_pinch_site_id if is_right else self._left_pinch_site_id
         dof_ids = self._right_robot_dof_ids if is_right else self._left_robot_dof_ids
         mocap_id = 1 if is_right else 0
         home_pos = self._right_home_position if is_right else self._left_home_position
@@ -206,7 +200,7 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
         return opspace(
             model=self._model,
             data=self._data,
-            site_id=site_id,
+            site_id=pinch_site_id,
             dof_ids=dof_ids,
             pos=self._data.mocap_pos[mocap_id],
             ori=self._data.mocap_quat[mocap_id],
@@ -220,16 +214,18 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
         return np.concatenate([state_left, state_right])
 
     def _get_robot_state_single(self, is_right=False):
-        site_id = self._right_pinch_site_id if is_right else self._left_pinch_site_id
-        dof_ids = self._right_robot_dof_ids if is_right else self._left_robot_dof_ids
-
-        if site_id != -1:
-            tcp_pos = self._data.site(site_id).xpos
+        if is_right:
+            tcp_pos = self._data.sensor("right_pinch_pos").data
+            tcp_quat = self._data.sensor("right_pinch_quat").data
         else:
-            tcp_pos = np.zeros(3)
+            tcp_pos = self._data.sensor("left_pinch_pos").data
+            tcp_quat = self._data.sensor("left_pinch_quat").data
+
+        dof_ids = self._right_robot_dof_ids if is_right else self._left_robot_dof_ids
         qpos = self.data.qpos[dof_ids].astype(np.float32)
         qvel = self.data.qvel[dof_ids].astype(np.float32)
         gripper_pose = self.get_gripper_pose(is_right=is_right)
+
         return np.concatenate([qpos, qvel, gripper_pose, tcp_pos])
 
     def render(self):
