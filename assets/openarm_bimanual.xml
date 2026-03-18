@@ -17,7 +17,7 @@
         <motor forcelimited="true" forcerange="-7 7" />
       </default>
       <default class="motor_finger">
-        <joint limited="true" type="slide" damping="2" stiffness="0.5" />
+        <joint limited="true" type="slide" damping="1" stiffness="0.5" />
         <position forcelimited="true" forcerange="-333 333" ctrllimited="true" ctrlrange="0 0.044"
           kp="100" />
       </default>
@@ -532,8 +532,8 @@
     <motor name="left_joint5_ctrl" joint="openarm_left_joint5" class="motor_DM4310" />
     <motor name="left_joint6_ctrl" joint="openarm_left_joint6" class="motor_DM4310" />
     <motor name="left_joint7_ctrl" joint="openarm_left_joint7" class="motor_DM4310" />
-    <motor name="left_finger1_ctrl" joint="openarm_left_finger_joint1" class="motor_finger" />
-    <motor name="left_finger2_ctrl" joint="openarm_left_finger_joint2" class="motor_finger" />
+    <position name="left_finger1_ctrl" joint="openarm_left_finger_joint1" class="motor_finger" />
+    <position name="left_finger2_ctrl" joint="openarm_left_finger_joint2" class="motor_finger" />
     <motor name="right_joint1_ctrl" joint="openarm_right_joint1" class="motor_DM8009" />
     <motor name="right_joint2_ctrl" joint="openarm_right_joint2" class="motor_DM8009" />
     <motor name="right_joint3_ctrl" joint="openarm_right_joint3" class="motor_DM4340" />
