@@ -167,9 +167,57 @@ register(
 register(
     id="gym_hil/BimanualInsertionKeyboard-v0",
     entry_point="gym_hil.wrappers.factory:make_env",
-    max_episode_steps=100,
+    max_episode_steps=600,
     kwargs={
         "env_id": "gym_hil/BimanualInsertionBase-v0",
+        "use_viewer": True,
+        "use_inputs_control": True,
+        "bimanual": True,
+    },
+)
+
+register(
+    id="gym_hil/BimanualPickBase-v0",
+    entry_point="gym_hil.envs:BimanualPickGymEnv",
+    max_episode_steps=100,
+)
+
+register(
+    id="gym_hil/BimanualPickViewer-v0",
+    entry_point=lambda **kwargs: PassiveViewerWrapper(gym.make("gym_hil/BimanualPickBase-v0", **kwargs)),
+    max_episode_steps=100,
+)
+
+register(
+    id="gym_hil/BimanualPick-v0",
+    entry_point="gym_hil.wrappers.factory:make_env",
+    max_episode_steps=100,
+    kwargs={
+        "env_id": "gym_hil/BimanualPickBase-v0",
+        "use_inputs_control": False,
+        "bimanual": True,
+    },
+)
+
+register(
+    id="gym_hil/BimanualPickGamepad-v0",
+    entry_point="gym_hil.wrappers.factory:make_env",
+    max_episode_steps=100,
+    kwargs={
+        "env_id": "gym_hil/BimanualPickBase-v0",
+        "use_viewer": True,
+        "use_inputs_control": True,
+        "use_gamepad": True,
+        "bimanual": True,
+    },
+)
+
+register(
+    id="gym_hil/BimanualPickKeyboard-v0",
+    entry_point="gym_hil.wrappers.factory:make_env",
+    max_episode_steps=600,
+    kwargs={
+        "env_id": "gym_hil/BimanualPickBase-v0",
         "use_viewer": True,
         "use_inputs_control": True,
         "bimanual": True,
