@@ -23,6 +23,9 @@ import numpy as np
 
 from gym_hil.mujoco_gym_env import MAX_GRIPPER_COMMAND
 
+# OpenArm bimanual uses position actuator with ctrlrange 0-0.044 (meters)
+OPENARM_GRIPPER_CTRL_RANGE = 0.044
+
 DEFAULT_EE_STEP_SIZE = {"x": 0.025, "y": 0.025, "z": 0.025}
 
 
@@ -497,7 +500,9 @@ class BimanualInputsControlWrapper(gym.Wrapper):
         return self.env.close()
 
 class BimanualGripperPenaltyWrapper(gym.Wrapper):
-    """Gripper penalty wrapper adapted for bimanual environments."""
+    """Gripper penalty wrapper adapted for bimanual environments.
+    OpenArm gripper returns raw ctrl 0-0.044, normalized to 0-1 for comparison.
+    """
 
     def __init__(self, env, penalty=-0.05):
         super().__init__(env)
@@ -505,10 +510,14 @@ class BimanualGripperPenaltyWrapper(gym.Wrapper):
         self._last_left_grip = None
         self._last_right_grip = None
 
+    def _normalize_grip(self, raw_grip):
+        """Normalize OpenArm gripper ctrl (0-0.044) to 0-1."""
+        return raw_grip / OPENARM_GRIPPER_CTRL_RANGE
+
     def reset(self, **kwargs):
         obs, info = self.env.reset(**kwargs)
-        self._last_left_grip = self.unwrapped.get_gripper_pose("left")[0]
-        self._last_right_grip = self.unwrapped.get_gripper_pose("right")[0]
+        self._last_left_grip = self._normalize_grip(self.unwrapped.get_gripper_pose("left")[0])
+        self._last_right_grip = self._normalize_grip(self.unwrapped.get_gripper_pose("right")[0])
         return obs, info
 
     def step(self, action):
@@ -525,8 +534,8 @@ class BimanualGripperPenaltyWrapper(gym.Wrapper):
            (right_grip_action > 0.5 and self._last_right_grip < 0.1):
             info["discrete_penalty"] += self.penalty
 
-        self._last_left_grip = self.unwrapped.get_gripper_pose("left")[0]
-        self._last_right_grip = self.unwrapped.get_gripper_pose("right")[0]
+        self._last_left_grip = self._normalize_grip(self.unwrapped.get_gripper_pose("left")[0])
+        self._last_right_grip = self._normalize_grip(self.unwrapped.get_gripper_pose("right")[0])
         return obs, reward, terminated, truncated, info
 
 class ResetDelayWrapper(gym.Wrapper):
