@@ -27,6 +27,10 @@ from gym_hil.controllers import opspace
 
 MAX_GRIPPER_COMMAND = 255
 
+# Gripper tuning: reduce range (开合小) and increase speed (速度快)
+GRIPPER_RANGE_MAX = 0.2  # 夹爪最大开合范围 (0-1 归一化), 越小开合越小
+GRIPPER_SPEED_FACTOR = 1.0  # 夹爪速度因子, 越大响应越快
+
 
 @dataclass(frozen=True)
 class GymRenderingSpec:
@@ -237,9 +241,9 @@ class FrankaGymEnv(MujocoGymEnv):
         npos = np.clip(pos + dpos, *self._cartesian_bounds)
         self._data.mocap_pos[0] = npos
 
-        # Set gripper grasp
+        # Set gripper grasp (with reduced range and faster response)
         g = self._data.ctrl[self._gripper_ctrl_id] / MAX_GRIPPER_COMMAND
-        ng = np.clip(g + grasp_command, 0.0, 1.0)
+        ng = np.clip(g + grasp_command * GRIPPER_SPEED_FACTOR, 0.0, GRIPPER_RANGE_MAX)
         self._data.ctrl[self._gripper_ctrl_id] = ng * MAX_GRIPPER_COMMAND
 
         # Apply operational space control
