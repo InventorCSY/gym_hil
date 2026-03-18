@@ -27,6 +27,7 @@ class EEActionStepSize(TypedDict):
 
 _BIMANUAL_ENV_IDS = {
     "gym_hil/BimanualInsertionBase-v0",
+    "gym_hil/BimanualPickBase-v0",
 }
 
 def _is_bimanual(env_id: str) -> bool:
@@ -150,6 +151,8 @@ def make_env(
         env = PandaArrangeBoxesGymEnv(**kwargs)
     elif env_id == "gym_hil/BimanualInsertionBase-v0":
         env = BimanualInsertionGymEnv(**kwargs)
+    elif env_id == "gym_hil/BimanualPickBase-v0":
+        env = BimanualPickGymEnv(**kwargs)
     else:
         raise ValueError(f"Environment ID {env_id} not supported")
 
