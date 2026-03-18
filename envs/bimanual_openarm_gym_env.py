@@ -2,7 +2,6 @@
 
 from pathlib import Path
 from typing import Literal
-
 import gymnasium as gym
 import mujoco
 import numpy as np
@@ -10,7 +9,12 @@ from gymnasium import spaces
 
 from gym_hil.controllers import opspace
 from gym_hil.controllers.opspace import mat_to_quat
-from gym_hil.mujoco_gym_env import GymRenderingSpec, MujocoGymEnv, MAX_GRIPPER_COMMAND
+from gym_hil.mujoco_gym_env import (
+    GymRenderingSpec,
+    MujocoGymEnv,
+    GRIPPER_RANGE_MAX,
+    GRIPPER_SPEED_FACTOR,
+)
 
 class BimanualOpenArmGymEnv(MujocoGymEnv):
     """Base class for OpenArm robot environments."""
@@ -25,10 +29,10 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
         render_mode: Literal["rgb_array", "human"] = "rgb_array",
         image_obs: bool = False,
         # Left arm
-        left_home_position: np.ndarray = np.asarray([0.0, 0.0, 0.0, 1.2, 0.0, 0.0, 0.0]),  # noqa: B008
+        left_home_position: np.ndarray = np.asarray([np.pi/4 , 0, 0, np.pi/2, 0.0, 0.0, -np.pi/4]),  # noqa: B008
         left_cartesian_bounds: np.ndarray = np.asarray([[0.1, -0.2, 0.0], [0.4, 0.2, 0.4]]),  # noqa: B008
         # Right arm
-        right_home_position: np.ndarray = np.asarray([0.0, 0.0, 0.0, 1.2, 0.0, 0.0, 0.0]),  # noqa: B008
+        right_home_position: np.ndarray = np.asarray([-np.pi/4, 0.0, 0.0, np.pi/2, 0.0, 0.0, np.pi/4]),  # noqa: B008
         right_cartesian_bounds: np.ndarray = np.asarray([[0.1, -0.6, 0.0], [0.4, 0.0, 0.4]]),  # noqa: B008
     ):
         if xml_path is None:
@@ -71,7 +75,10 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
 
         self._left_robot_dof_ids = np.asarray([self._model.joint(name).id for name in left_joint_names])
         self._left_robot_ctrl_ids = np.asarray([self._model.actuator(name).id for name in left_actuator_names])
-        self._left_gripper_ctrl_id = self._model.actuator("left_finger1_ctrl").id
+        self._left_gripper_ctrl_ids = np.array([
+            self._model.actuator("left_finger1_ctrl").id,
+            self._model.actuator("left_finger2_ctrl").id,
+        ])
         self._left_pinch_site_id = self._model.site("left_pinch").id
 
         # Cache robot IDs (Right)
@@ -80,8 +87,15 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
 
         self._right_robot_dof_ids = np.asarray([self._model.joint(name).id for name in right_joint_names])
         self._right_robot_ctrl_ids = np.asarray([self._model.actuator(name).id for name in right_actuator_names])
-        self._right_gripper_ctrl_id = self._model.actuator("right_finger1_ctrl").id
+        self._right_gripper_ctrl_ids = np.array([
+            self._model.actuator("right_finger1_ctrl").id,
+            self._model.actuator("right_finger2_ctrl").id,
+        ])
         self._right_pinch_site_id = self._model.site("right_pinch").id
+
+        # Initial TCP orientations, populated in reset_robot()
+        self._left_init_quat: np.ndarray | None = None
+        self._right_init_quat: np.ndarray | None = None
 
         # Setup observation and action spaces
         self._setup_observation_space()
@@ -139,6 +153,14 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
 
         mujoco.mj_forward(self._model, self._data)
 
+        # Cache initial TCP orientations (computed once per reset, zero per-step cost)
+        self._left_init_quat = mat_to_quat(
+            self._data.site_xmat[self._left_pinch_site_id].reshape(3, 3)
+        ).copy()
+        self._right_init_quat = mat_to_quat(
+            self._data.site_xmat[self._right_pinch_site_id].reshape(3, 3)
+        ).copy()
+
         if self._left_pinch_site_id != -1 and self._model.nmocap > 0:
             tcp_pos = self._data.sensor("left_pinch_pos").data
             tcp_quat = self._data.sensor("left_pinch_quat").data    
@@ -173,7 +195,7 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
         x, y, z, rx, ry, rz, grasp_command = action
         mocap_id = 1 if is_right else 0
         bounds = self._right_cartesian_bounds if is_right else self._left_cartesian_bounds
-        gripper_id = self._right_gripper_ctrl_id if is_right else self._left_gripper_ctrl_id
+        gripper_ids = self._right_gripper_ctrl_ids if is_right else self._left_gripper_ctrl_ids
 
         # Set the mocap position
         if self._model.nmocap > mocap_id:
@@ -182,11 +204,23 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
             npos = np.clip(pos + dpos, *bounds)
             self._data.mocap_pos[mocap_id] = npos
 
-        # Set gripper grasp
-        if gripper_id != -1:
-            g = self._data.ctrl[gripper_id] / MAX_GRIPPER_COMMAND
-            ng = np.clip(g + grasp_command, 0.0, 1.0)
-            self._data.ctrl[gripper_id] = ng * MAX_GRIPPER_COMMAND
+            # Every step, forcibly reset orientation target to initial TCP orientation,
+            # preventing any accumulated drift in the orientation reference.
+            init_quat = self._right_init_quat if is_right else self._left_init_quat
+            if init_quat is not None:
+                self._data.mocap_quat[mocap_id] = init_quat
+
+        # Set gripper grasp (openarm uses ctrlrange 0-0.044m, scale accordingly)
+        # Both finger1 and finger2 must be set to the same value for symmetric opening.
+        # Previously only finger1 was set, so finger2 stayed at 0 and the equality
+        # constraint caused the gripper to not open fully.
+        if len(gripper_ids) > 0:
+            OPENARM_GRIPPER_CTRL_RANGE = 0.044  # MuJoCo actuator ctrlrange
+            g = self._data.ctrl[gripper_ids[0]] / OPENARM_GRIPPER_CTRL_RANGE
+            ng = np.clip(g + grasp_command * GRIPPER_SPEED_FACTOR, 0.0, GRIPPER_RANGE_MAX)
+            ctrl_val = ng * OPENARM_GRIPPER_CTRL_RANGE
+            for gid in gripper_ids:
+                self._data.ctrl[gid] = ctrl_val
 
     def _compute_tau(self, is_right=False):
         pinch_site_id = self._right_pinch_site_id if is_right else self._left_pinch_site_id
@@ -197,14 +231,22 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
         if self._model.nmocap <= mocap_id:
             return np.zeros(len(dof_ids))
 
+        # Read orientation target from mocap_quat (kept in sync with _init_quat every step
+        # by _update_targets) so that mocap is the single source of truth for both
+        # position and orientation targets.
+        # ori_quat = self._data.mocap_quat[mocap_id]
+        ori_quat = self._right_init_quat if is_right else self._left_init_quat
         return opspace(
             model=self._model,
             data=self._data,
             site_id=pinch_site_id,
             dof_ids=dof_ids,
             pos=self._data.mocap_pos[mocap_id],
-            ori=self._data.mocap_quat[mocap_id],
+            ori=ori_quat,
             joint=home_pos,
+            pos_gains=(400.0, 400.0, 400.0),
+            ori_gains=(400.0, 400.0, 400.0),
+            nullspace_stiffness=20.0,
             gravity_comp=True,
         )
 
@@ -237,7 +279,7 @@ class BimanualOpenArmGymEnv(MujocoGymEnv):
         return rendered_frames
 
     def get_gripper_pose(self, is_right=False):
-        ctrl_id = self._right_gripper_ctrl_id if is_right else self._left_gripper_ctrl_id
-        if ctrl_id != -1:
-            return np.array([self._data.ctrl[ctrl_id]], dtype=np.float32)
+        gripper_ids = self._right_gripper_ctrl_ids if is_right else self._left_gripper_ctrl_ids
+        if len(gripper_ids) > 0:
+            return np.array([self._data.ctrl[gripper_ids[0]]], dtype=np.float32)
         return np.array([0.0], dtype=np.float32)
