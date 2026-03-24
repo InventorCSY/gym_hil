@@ -5,6 +5,7 @@ from typing import TypedDict
 import gymnasium as gym
 
 from gym_hil.envs.bimanual_insertion_gym_env import BimanualInsertionGymEnv
+from gym_hil.envs.bimanual_pick_gym_env import BimanualPickGymEnv
 from gym_hil.envs.panda_arrange_boxes_gym_env import PandaArrangeBoxesGymEnv
 from gym_hil.envs.panda_pick_gym_env import PandaPickCubeGymEnv
 from gym_hil.wrappers.hil_wrappers import (
@@ -46,6 +47,7 @@ def wrap_env(
     reset_delay_seconds: float = 1.0,
     controller_config_path: str = None,
     bimanual: bool = False,
+    gripper_command_convention: str = "teleop",
 ) -> gym.Env:
     """Apply wrappers to an environment based on configuration.
 
@@ -61,6 +63,7 @@ def wrap_env(
         gripper_penalty: Penalty for using the gripper
         reset_delay_seconds: The number of seconds to delay during reset
         controller_config_path: Path to the controller configuration JSON file
+        gripper_command_convention: Bimanual only: ``teleop`` (gripper [0,2]) or ``policy`` ([-1,1]).
 
     Returns:
         The wrapped environment
@@ -72,7 +75,12 @@ def wrap_env(
     if bimanual:
         if use_gripper:
             env = BimanualGripperPenaltyWrapper(env, penalty=gripper_penalty)
-        env = BimanualEEActionWrapper(env, ee_action_step_size=ee_step_size, use_gripper=True)
+        env = BimanualEEActionWrapper(
+            env,
+            ee_action_step_size=ee_step_size,
+            use_gripper=True,
+            gripper_command_convention=gripper_command_convention,
+        )
         if use_inputs_control:
             env = BimanualInputsControlWrapper(
                 env,
@@ -123,6 +131,7 @@ def make_env(
     reset_delay_seconds: float = 1.0,
     controller_config_path: str | None = None,
     bimanual: bool = False,
+    gripper_command_convention: str = "teleop",
     **kwargs,
 ) -> gym.Env:
     """Create and wrap an environment in a single function.
@@ -139,11 +148,13 @@ def make_env(
         gripper_penalty: Penalty for using the gripper
         reset_delay_seconds: The number of seconds to delay during reset
         controller_config_path: Path to the controller configuration JSON file
+        gripper_command_convention: Bimanual only; see ``wrap_env``.
         **kwargs: Additional arguments to pass to the base environment
 
     Returns:
         The wrapped environment
     """
+    gripper_command_convention = kwargs.pop("gripper_command_convention", gripper_command_convention)
     # Create the base environment directly
     if env_id == "gym_hil/PandaPickCubeBase-v0":
         env = PandaPickCubeGymEnv(**kwargs)
@@ -169,4 +180,5 @@ def make_env(
         reset_delay_seconds=reset_delay_seconds,
         controller_config_path=controller_config_path,
         bimanual=_is_bimanual(env_id),
+        gripper_command_convention=gripper_command_convention,
     )

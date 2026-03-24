@@ -233,12 +233,19 @@ class KeyboardController(InputController):
         print("  Backspace: End episode with FAILURE")
         print("  Space: Start/Stop Intervention")
         print("  Y: Toggle active arm (left/right)")
+        print("  R: Discard this episode and re-record (no save)")
         print("  ESC: Exit")
 
     def stop(self):
         """Stop the keyboard listener."""
         if self.listener and self.listener.is_alive():
             self.listener.stop()
+
+    def update(self):
+        """Promote one-shot keys to episode_end_status (read by wrapper same frame)."""
+        if self.key_states["rerecord"]:
+            self.episode_end_status = "rerecord_episode"
+            self.key_states["rerecord"] = False
 
     def get_deltas(self):
         """Get the current movement deltas from keyboard state."""

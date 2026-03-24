@@ -15,20 +15,20 @@ from gym_hil.envs.bimanual_openarm_gym_env import BimanualOpenArmGymEnv
 # about the robot's Y=0 mid-plane.
 #   J4=1.2:  elbow bent ~69 deg, avoids straight-arm singularity (range [0, 2.44])
 #   All other joints at 0: natural forward-facing configuration
-_LEFT_HOME_POSITION = np.asarray([1, 0, 0, 2, 0.0, 0.0, 0.0])
-_LEFT_CARTESIAN_BOUNDS = np.asarray([[0.1, -0.3, 0.0], [0.4, 0.3, 0.6]])
+_LEFT_HOME_POSITION = np.asarray([np.pi/4 , 0, 0, np.pi/2, 0.0, 0.0, -np.pi/4])
+_LEFT_CARTESIAN_BOUNDS = np.asarray([[0.1, 0.08, 0.3], [0.4, 0.4, 0.5]])
 
-_RIGHT_HOME_POSITION = np.asarray([-1, 0.0, 0.0, 2, 0.0, 0.0, 0.0])
+_RIGHT_HOME_POSITION = np.asarray([-np.pi/4, 0.0, 0.0, np.pi/2, 0.0, 0.0, np.pi/4])
 # Upper y bound set to 0.0 (not -0.2) so the home-position end-effector
 # (y ≈ -0.16) stays inside bounds, preventing opspace vs null-space conflict.
-_RIGHT_CARTESIAN_BOUNDS = np.asarray([[0.1, -0.6, 0.0], [0.4, 0.0, 0.6]])
+_RIGHT_CARTESIAN_BOUNDS = np.asarray([[0.1, -0.4, 0.3], [0.4, -0.08, 0.5]])
 
 _SAMPLING_BOUNDS = np.asarray([[0.2, -0.2], [0.3, 0.2]])
 
 # Peg initial quaternion in the XML: quat="0.7071068 0 -0.7071068 0"
 _PEG_INIT_QUAT = np.asarray([0.7071068, 0.0, -0.7071068, 0.0])
-_PEG_INIT_XY = np.asarray([0.28, 0.08])
-_SOCKET_INIT_XY = np.asarray([0.28, -0.08])
+_PEG_INIT_XY = np.asarray([0.28, 0.1])
+_SOCKET_INIT_XY = np.asarray([0.28, -0.1])
 _OBJECTS_INIT_Z = 0.36
 
 # Collision geom names for each arm's fingers (from openarm_bimanual.xml)
@@ -268,3 +268,5 @@ class BimanualPickGymEnv(BimanualOpenArmGymEnv):
         peg_on_table = self._any_contact(cp, {_PEG_GEOM}, {_TABLE_GEOM})
         socket_on_table = self._any_contact(cp, _SOCKET_GEOMS, {_TABLE_GEOM})
         return touch_right and touch_left and not peg_on_table and not socket_on_table
+
+

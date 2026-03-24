@@ -28,7 +28,7 @@ from gym_hil.controllers import opspace
 MAX_GRIPPER_COMMAND = 255
 
 # Gripper tuning: reduce range (开合小) and increase speed (速度快)
-GRIPPER_RANGE_MAX = 0.2  # 夹爪最大开合范围 (0-1 归一化), 越小开合越小
+GRIPPER_RANGE_MAX = 0.7  # 夹爪最大开合范围 (0-1 归一化), 越小开合越小
 GRIPPER_SPEED_FACTOR = 1.0  # 夹爪速度因子, 越大响应越快
 
 

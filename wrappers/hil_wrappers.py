@@ -17,6 +17,7 @@
 import logging
 import sys
 import time
+from typing import Literal
 
 import gymnasium as gym
 import numpy as np
@@ -327,11 +328,29 @@ class BimanualEEActionWrapper(gym.ActionWrapper):
          right_dx, right_dy, right_dz, right_grip]  (8-D)
 
     Output → 14-D action expected by BimanualViperXGymEnv.
+
+    Gripper channels (``gripper_command_convention``):
+        - ``teleop``: HIL keyboard/gamepad convention, gripper ∈ [0, 2] (close / hold / open).
+          Mapped to internal Mujoco command via ``g - 1`` → [-1, 1].
+        - ``policy``: learned policy convention (e.g. SAC tanh), gripper ∈ [-1, 1], used directly
+          as internal command (clipped). ``BimanualInputsControlWrapper`` remaps teleop to this space.
     """
 
-    def __init__(self, env, ee_action_step_size, use_gripper=False):
+    def __init__(
+        self,
+        env,
+        ee_action_step_size,
+        use_gripper=False,
+        gripper_command_convention: Literal["teleop", "policy"] = "teleop",
+    ):
         super().__init__(env)
         self.use_gripper = use_gripper
+        if gripper_command_convention not in ("teleop", "policy"):
+            raise ValueError(
+                "gripper_command_convention must be 'teleop' or 'policy', "
+                f"got {gripper_command_convention!r}"
+            )
+        self.gripper_command_convention = gripper_command_convention
         self._ee_step_size = np.array([
             ee_action_step_size["x"],
             ee_action_step_size["y"],
@@ -339,8 +358,12 @@ class BimanualEEActionWrapper(gym.ActionWrapper):
         ])
 
         if use_gripper:
-            low = np.array([-1, -1, -1, 0, -1, -1, -1, 0], dtype=np.float32)
-            high = np.array([1, 1, 1, 2, 1, 1, 1, 2], dtype=np.float32)
+            if gripper_command_convention == "policy":
+                low = np.array([-1, -1, -1, -1, -1, -1, -1, -1], dtype=np.float32)
+                high = np.array([1, 1, 1, 1, 1, 1, 1, 1], dtype=np.float32)
+            else:
+                low = np.array([-1, -1, -1, 0, -1, -1, -1, 0], dtype=np.float32)
+                high = np.array([1, 1, 1, 2, 1, 1, 1, 2], dtype=np.float32)
         else:
             low = -np.ones(6, dtype=np.float32)
             high = np.ones(6, dtype=np.float32)
@@ -350,9 +373,13 @@ class BimanualEEActionWrapper(gym.ActionWrapper):
     def action(self, action):
         if self.use_gripper:
             left_xyz = action[0:3] * self._ee_step_size
-            left_grip = action[3] - 1.0  # [0,2] → [-1,1]
             right_xyz = action[4:7] * self._ee_step_size
-            right_grip = action[7] - 1.0
+            if self.gripper_command_convention == "policy":
+                left_grip = float(np.clip(action[3], -1.0, 1.0))
+                right_grip = float(np.clip(action[7], -1.0, 1.0))
+            else:
+                left_grip = action[3] - 1.0  # [0,2] → [-1,1]
+                right_grip = action[7] - 1.0
         else:
             left_xyz = action[0:3] * self._ee_step_size
             left_grip = 0.0
@@ -417,6 +444,10 @@ class BimanualInputsControlWrapper(gym.Wrapper):
         self.controller.start()
         print(f"Currently controlling: {self._active_arm} arm")
 
+    def _inner_gripper_convention(self) -> str:
+        """Match ``BimanualEEActionWrapper.gripper_command_convention`` (teleop vs policy)."""
+        return getattr(self.env, "gripper_command_convention", "teleop")
+
     def _build_bimanual_action(self):
         self.controller.update()
         if self.controller.get_toggle_arm_requested():
@@ -425,7 +456,7 @@ class BimanualInputsControlWrapper(gym.Wrapper):
         intervention_is_active = self.controller.should_intervene()
 
         arm_action = np.array([dx, dy, dz], dtype=np.float32)
-        grip_cmd = 1.0  # neutral
+        grip_cmd = 1.0  # neutral in teleop [0,2]; remapped below for policy
         if self.use_gripper:
             gc = self.controller.gripper_command()
             if gc == "open":
@@ -433,9 +464,17 @@ class BimanualInputsControlWrapper(gym.Wrapper):
             elif gc == "close":
                 grip_cmd = 0.0
 
+        conv = self._inner_gripper_convention()
         if self.use_gripper:
-            single = np.concatenate([arm_action, [grip_cmd]])
-            zero = np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+            single = np.concatenate([arm_action, [grip_cmd]]).astype(np.float32)
+            if conv == "policy":
+                single = single.copy()
+                single[3] = grip_cmd - 1.0
+            zero = (
+                np.array([0.0, 0.0, 0.0, 0.0], dtype=np.float32)
+                if conv == "policy"
+                else np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+            )
         else:
             single = arm_action
             zero = np.zeros(3, dtype=np.float32)
